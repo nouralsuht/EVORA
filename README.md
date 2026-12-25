@@ -40,61 +40,178 @@ The customer and admin interfaces use React in `client/`. Laravel lives in `serv
 
 ## Run locally
 
-Install PHP 8.4.1 or newer, Composer, MySQL, Node.js 22.12 or newer, and pnpm 10.34.9.
+These steps use **Windows PowerShell** and a fresh GitHub checkout. The project has two apps. Laravel runs from `server/` and Vite runs from `client/`. Keep both terminals open while developing.
 
-### 1. Start the Laravel API
+| Service | Fresh checkout |
+| --- | --- |
+| Customer app | [http://127.0.0.1:5181](http://127.0.0.1:5181) |
+| API health | [http://127.0.0.1:8027/api/healthz](http://127.0.0.1:8027/api/healthz) |
+| Admin login | [http://127.0.0.1:8027/admin/login](http://127.0.0.1:8027/admin/login) |
 
-From the repository root, open PowerShell and run:
+Already set up? Skip to [daily startup](#daily-startup).
+
+### 1. Install the prerequisites
+
+- Git, PHP **8.4.1+** within PHP 8.x, Composer 2 and MySQL. If you use XAMPP, start MySQL. Apache is optional. Check the PHP version in your terminal because XAMPP may bundle an older PHP.
+- Node.js **22.12+** and pnpm **10.34.9**. The client uses pnpm workspaces and a shared dependency catalog.
+- A [Clerk development application](https://dashboard.clerk.com/) with a publishable key and a secret key from the same application. The React app checks for a publishable key at startup.
+
+Check your tools. Run the npm install line once if you need the pinned pnpm version.
+
+```powershell
+git --version
+php -v
+php --ini
+composer --version
+node -v
+npm.cmd install --global pnpm@10.34.9
+pnpm.cmd --version
+```
+
+Ensure the PHP configuration shown by `php --ini` enables PDO MySQL, mbstring, OpenSSL, cURL and fileinfo. Run `php -m` to check loaded extensions. Composer reports other missing requirements during installation.
+
+### 2. Download the project
+
+```powershell
+git clone https://github.com/nouralsuht/LUMERA-AI-Beauty-and-Skincare.git
+cd LUMERA-AI-Beauty-and-Skincare
+```
+
+If you downloaded a ZIP, extract it first. Open the folder containing `client`, `server` and this README in VS Code. This is the repository root for all new terminals below.
+
+### 3. Create an empty database
+
+Start MySQL. Run this SQL in the **SQL** tab of phpMyAdmin or in a MySQL client.
+
+```sql
+CREATE DATABASE lumera CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+Use a local MySQL account with access to this database. Laravel migrations create the tables and load the bundled product catalog. No SQL dump or demo seeder is required.
+
+### 4. Configure Laravel
+
+In **terminal 1**, from the repository root, run the following once on a fresh checkout. Preserve any existing `.env` and application key when updating an existing installation.
 
 ```powershell
 cd server
-composer install
 Copy-Item .env.example .env
+composer install
 php artisan key:generate
 ```
 
-Create a MySQL database named `lumera` and configure the following in `server/.env`. Set `DB_USERNAME` and `DB_PASSWORD` to your local MySQL credentials.
+Edit **`server/.env`**. Keep the generated `APP_KEY`. Replace the SQLite setting, uncomment the database fields and add any missing lines below. Replace the three placeholders with your own values. Use `DB_PASSWORD=` only if the local account actually has an empty password.
 
 ```dotenv
-APP_URL=http://127.0.0.1:8026
+APP_URL=http://127.0.0.1:8027
+SERVER_PORT=8027
 LUMERA_PUBLIC_URL=http://127.0.0.1:5181
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=lumera
-CLERK_SECRET_KEY=
+DB_USERNAME=your_mysql_username
+DB_PASSWORD="your_mysql_password"
+CLERK_SECRET_KEY=your_clerk_secret_key
 ```
 
-Fill in `CLERK_SECRET_KEY` with your Clerk project's server key. For AI features, configure `NVIDIA_API_KEY` or set `AI_INTEGRATIONS_OPENAI_API_KEY` and `AI_INTEGRATIONS_OPENAI_BASE_URL` for the OpenAI-compatible provider. If both are configured, the app uses NVIDIA. Stripe configuration is optional for local development.
+Save the file, then run these commands from `server/`.
 
 ```powershell
+php artisan config:clear
 php artisan migrate
-php artisan serve --host=127.0.0.1 --port=8026
+php artisan serve
 ```
 
-The API health endpoint is [http://127.0.0.1:8026/api/healthz](http://127.0.0.1:8026/api/healthz).
+Check [API health](http://127.0.0.1:8027/api/healthz). Expect `{"status":"ok"}`. Leave this terminal running.
 
-For skin photo analysis, an optional `GEMINI_API_KEY` in `server/.env` takes priority over NVIDIA and OpenAI. The default `GEMINI_SKIN_MODEL` is `gemini-3.6-flash`. With this key configured, Google receives the submitted face image and questionnaire. A failed analysis is never forwarded to a second provider. Leave the key empty to use the usual provider. Label reading and routine generation keep their existing provider.
+### 5. Configure React and build the admin interface
 
-### 2. Start the React app
-
-Create `client/.env.local` and add the publishable key from the same Clerk project:
-
-```dotenv
-VITE_CLERK_PUBLISHABLE_KEY=
-```
-
-From the repository root, open a second PowerShell terminal:
+In **terminal 2**, from the repository root, run the following.
 
 ```powershell
 cd client
-pnpm install --frozen-lockfile
-pnpm dev
+pnpm.cmd install --frozen-lockfile
 ```
 
-Open [http://localhost:5181](http://localhost:5181). To use the Laravel port shown above, set `$env:LUMERA_LOCAL_API_URL = 'http://127.0.0.1:8026'` before starting Vite. Keep both local environment files out of Git.
+Create **`client/.env.local`** with your Clerk publishable key.
 
-### 3. Build and open the admin dashboard
+```dotenv
+VITE_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
+```
 
-Run `pnpm build:admin` from `client/`, then open [http://127.0.0.1:8026/admin/login](http://127.0.0.1:8026/admin/login). Laravel serves the compiled React admin assets from `server/public/admin-assets/`. Rebuild the admin assets after editing that interface. The full `pnpm build` command also builds the admin assets.
+Keep secret keys in `server/.env`. Values prefixed with `VITE_` are visible to browsers. Keep both local environment files out of Git.
 
+From `client/`, run the following.
+
+```powershell
+pnpm.cmd run build:admin
+npm.cmd run dev
+```
+
+Open the [customer app](http://127.0.0.1:5181) and sign up using Clerk. Check [API health through Vite](http://127.0.0.1:5181/api/healthz) to verify the proxy. Rebuild the admin interface after changing its source. Laravel loads the generated files from `server/public/admin-assets/`.
+
+### Daily startup
+
+Start MySQL and open two terminals at the repository root.
+
+**Terminal 1 — Laravel**
+
+```powershell
+cd server
+php artisan serve
+```
+
+**Terminal 2 — React**
+
+```powershell
+cd client
+npm run dev
+```
+
+If PowerShell blocks `npm.ps1`, use `npm.cmd run dev`. Stop each server with Ctrl+C. After pulling new migrations, run `php artisan migrate` in `server/`.
+
+### Optional admin access
+
+The [admin dashboard](http://127.0.0.1:8027/admin/login) uses a Laravel user with the `admin` role. Customer sign-up uses Clerk. To create a new local admin, open a third terminal at the repository root.
+
+```powershell
+cd server
+php artisan tinker
+```
+
+Paste these PHP lines into Tinker. Choose an unused local email and save the generated password when it appears.
+
+```php
+$admin = new App\Models\User();
+$admin->name = 'Local Admin';
+$admin->email = 'admin@example.test';
+$password = Illuminate\Support\Str::password(24);
+$admin->password = $password;
+$admin->role = 'admin';
+$admin->save();
+exit
+```
+
+The User model hashes the password on assignment. Use the email and generated password on the admin login page. The optional `AdminDemoSeeder` adds sample customer activity and does not create an administrator.
+
+### Optional integrations
+
+Configure these in `server/.env` and restart Laravel after changes.
+
+| Feature | Configuration |
+| --- | --- |
+| AI label reading, routines and skin analysis | Set `NVIDIA_API_KEY` or both `AI_INTEGRATIONS_OPENAI_API_KEY` and `AI_INTEGRATIONS_OPENAI_BASE_URL`. NVIDIA takes priority when both are configured. |
+| Gemini skin analysis | Setting `GEMINI_API_KEY` sends submitted skin photos and questionnaires to Google for this feature. A failed request is not retried with a different provider. Other AI features still use the provider above. |
+| Premium subscriptions | Configure Stripe test values in `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PREMIUM_PRICE`. |
+| Routine reminder emails | Configure a mail provider and run `php artisan schedule:work` in another terminal under `server/`. The default log mailer writes locally. |
+
+### Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| API works directly but fails through Vite | The default Vite target is port 8027. If Laravel uses 8026, set `$env:LUMERA_LOCAL_API_URL = 'http://127.0.0.1:8026'` in the client PowerShell terminal **before** starting Vite. Match `APP_URL` and `SERVER_PORT` to Laravel. Existing VS Code workspaces may already set both port overrides. |
+| Composer reports an old PHP version | Run `where.exe php` and `php -v`. Put PHP 8.4.1+ first on PATH and reopen the terminal. |
+| Database driver missing or access denied | Check `php -m` for `pdo_mysql`, the running MySQL port and the account in `server/.env`. Run `php artisan config:clear` and retry migrations. |
+| Missing Clerk key or sign-in fails | Check both keys belong to the same Clerk app. Restart Vite after changing `client/.env.local`. |
+| Admin Vite manifest missing | Run `pnpm.cmd run build:admin` in `client/`, then open `/admin/login` on the Laravel port. |
