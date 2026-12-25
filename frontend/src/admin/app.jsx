@@ -1,7 +1,7 @@
 import { RequestProgress } from "../components/loading-progress.jsx";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-query";
-import { adminRequest } from "./api.js";
+import { adminRequest } from "../Api.js";
 import { Overview } from "./overview.jsx";
 import { Customers } from "./customers.jsx";
 import { Feedback } from "./feedback.jsx";

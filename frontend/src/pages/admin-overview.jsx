@@ -1,4 +1,5 @@
-import { useUser } from "@clerk/react";
+import { apiRequest } from "../Api.js";
+import { useUser } from "@/customer";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Package, ScanLine, Users } from "lucide-react";
 import { ErrorCard, PageHeader, SignInPrompt, Skel } from "@/components/brand";
@@ -16,7 +17,7 @@ const metrics = [
   },
 ];
 async function getAdminOverview(signal) {
-  const response = await fetch("/api/admin/overview", {
+  const response = await apiRequest("/api/admin/overview", {
     credentials: "same-origin",
     headers: { Accept: "application/json" },
     signal,

@@ -7,11 +7,9 @@ use App\Http\Controllers\AdminOverviewController;
 use App\Http\Controllers\AdminAiUsageController;
 use App\Http\Controllers\BeautyController as Beauty;
 use App\Http\Controllers\CatalogController;
-use App\Http\Controllers\ClerkProxyController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\FeedbackController;
 
-Route::any('/__clerk/{path?}', ClerkProxyController::class)->where('path', '.*');
 Route::get('/catalog-images/{id}', [AdminProductController::class, 'image']);
 Route::middleware('auth:sanctum')->prefix('admin/products')->group(function () {
     Route::get('/', [AdminProductController::class, 'index']);
@@ -34,10 +32,10 @@ Route::get('/healthz', function () {
     \Illuminate\Support\Facades\DB::select('SELECT 1');
     return response()->json(['status' => 'ok']);
 });
-Route::post('/billing/stripe/confirm', [\App\Http\Controllers\BeautyStripeController::class, 'confirm'])->middleware('throttle:10,1');
+Route::middleware('web')->post('/billing/stripe/confirm', [\App\Http\Controllers\BeautyStripeController::class, 'confirm'])->middleware('throttle:10,1');
 Route::post('/billing/stripe/webhook', [\App\Http\Controllers\BeautyStripeController::class, 'webhook']);
-Route::post('/billing/stripe/checkout', [\App\Http\Controllers\BeautyStripeController::class, 'checkout'])->middleware('throttle:10,1');
-Route::prefix('beauty')->group(function () {
+Route::middleware('web')->post('/billing/stripe/checkout', [\App\Http\Controllers\BeautyStripeController::class, 'checkout'])->middleware('throttle:10,1');
+Route::middleware('web')->prefix('beauty')->group(function () {
     Route::get('/summary', [Beauty::class, 'summary']);
     Route::put('/profile', [Beauty::class, 'profile']);
     Route::get('/analyses', [Beauty::class, 'analyses']);
@@ -62,4 +60,4 @@ Route::prefix('beauty')->group(function () {
     Route::delete('/data', [Beauty::class, 'clearData']);
 });
 
- Route::post('/feedback', [FeedbackController::class, 'store']);
+Route::middleware('web')->post('/feedback', [FeedbackController::class, 'store']);

@@ -3,11 +3,17 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class CatalogProduct extends Model
 {
     use SoftDeletes;
+
+    public function shelfProducts(): HasMany
+    {
+        return $this->hasMany(BeautyProduct::class, 'catalog_id');
+    }
 
     public $incrementing = false;
     protected $keyType = 'string';

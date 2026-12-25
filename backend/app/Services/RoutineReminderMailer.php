@@ -2,9 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\BeautyProfile;
+use App\Models\BeautyReminder;
+use App\Models\BeautyRoutine;
+
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
+use App\Models\User;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -12,13 +15,11 @@ class RoutineReminderMailer
 {
     public function sendDue(): int
     {
-        $secret = config('beauty.clerk_secret');
-        if (!$secret) return 0;
 
         $now = now('UTC');
         $sent = 0;
         $url = rtrim(config('beauty.public_url'), '/');
-        foreach (DB::table('beauty_reminders')->lazyById(100, 'user_id') as $row) {
+        foreach (BeautyReminder::query()->lazyById(100, 'user_id') as $row) {
             $settings = json_decode($row->data, true);
             if (empty($settings['enabled']) || empty($settings['emailEnabled'])) continue;
 
@@ -33,13 +34,13 @@ class RoutineReminderMailer
                 if (!Cache::add($key, true, now()->addDays(2))) continue;
 
                 try {
-                    $recipient = $this->verifiedRecipient($row->user_id, $secret);
+                    $recipient = $this->verifiedRecipient($row->user_id);
                     if ($recipient === null) continue;
 
-                    $profile = app(BeautyStore::class)->data('beauty_profiles', $row->user_id);
+                    $profile = app(BeautyStore::class)->data(BeautyProfile::class, $row->user_id);
                     $content = $this->content($recipient['name'], $label, $time, $url, ($profile['language'] ?? 'en') === 'ar');
                     $period = $label === 'Morning' ? 'morning' : 'evening';
-                    $routine = app(BeautyStore::class)->latest('beauty_routines', $row->user_id);
+                    $routine = app(BeautyStore::class)->latest(BeautyRoutine::class, $row->user_id);
                     $steps = $routine[$period] ?? [];
                     usort($steps, fn ($a, $b) => ($a['order'] ?? 0) <=> ($b['order'] ?? 0));
                     $content['products'] = array_values(array_unique(array_filter(array_map(
@@ -64,25 +65,10 @@ class RoutineReminderMailer
         return $sent;
     }
 
-    private function verifiedRecipient(string $user, string $secret): ?array
+    private function verifiedRecipient(string $user): ?array
     {
-        $client = Http::withToken($secret)->acceptJson()->connectTimeout(5)->timeout(10);
-        if (PHP_OS_FAMILY === 'Windows' && defined('CURLSSLOPT_NATIVE_CA')) {
-            $client->withOptions(['curl' => [CURLOPT_SSL_OPTIONS => CURLSSLOPT_NATIVE_CA]]);
-        }
-        $response = $client->get('https://api.clerk.com/v1/users/'.rawurlencode($user));
-        if ($response->notFound()) return null;
-        $account = $response->throw()->json();
-        foreach ($account['email_addresses'] ?? [] as $address) {
-            if (($address['id'] ?? null) === ($account['primary_email_address_id'] ?? null)
-                && ($address['verification']['status'] ?? null) === 'verified'
-                && filter_var($address['email_address'] ?? '', FILTER_VALIDATE_EMAIL)) {
-                $name = $account['first_name'] ?? '';
-                return ['email' => $address['email_address'], 'name' => is_string($name) ? mb_substr(trim($name), 0, 80) : ''];
-            }
-        }
-
-        return null;
+        $account = User::where('role', 'user')->whereNotNull('email_verified_at')->find($user);
+        return $account ? ['email' => $account->email, 'name' => $account->name] : null;
     }
 
     private function content(string $name, string $label, string $time, string $url, bool $arabic): array

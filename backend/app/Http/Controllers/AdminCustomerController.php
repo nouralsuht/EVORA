@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BeautyProfile;
+use App\Models\SkinAnalysis;
+use App\Models\StripeSubscription;
+
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,19 +21,19 @@ class AdminCustomerController extends Controller
     {
         abort_unless($request->user()->role === 'admin', 403);
 
-        $analyses = DB::table('skin_analyses')
+        $analyses = SkinAnalysis::query()
             ->selectRaw('user_id, COUNT(*) AS analysis_count')
             ->groupBy('user_id');
 
-        $profiles = DB::table('beauty_profiles as profile')
+        $profiles = BeautyProfile::query()->from('beauty_profiles as profile')
             ->leftJoinSub($analyses, 'activity', 'activity.user_id', '=', 'profile.user_id')
             ->select('profile.user_id', 'profile.updated_at')
             ->selectRaw("NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(profile.data, '$.country'))), '') AS country")
             ->selectRaw('COALESCE(activity.analysis_count, 0) AS analysis_count');
 
         $filter = $request->validate(['subscription' => ['sometimes', 'in:all,active,stripe,admin']])['subscription'] ?? 'all';
-        $memberIds = DB::table('beauty_profiles')->select('user_id')
-            ->union(DB::table('beauty_stripe_subscriptions')->select('user_id'));
+        $memberIds = BeautyProfile::query()->select('user_id')
+            ->union(StripeSubscription::query()->select('user_id'));
         $stripeActive = "stripe.status = 'active'";
         $membershipActive = 'membership.user_id IS NOT NULL';
         $directory = DB::query()->fromSub($memberIds, 'customer')

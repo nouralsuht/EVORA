@@ -1,3 +1,4 @@
+import { apiRequest } from "../../../src/Api.js";
 const NO_BODY_STATUS = new Set([204, 205, 304]);
 const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 // ---------------------------------------------------------------------------
@@ -265,7 +266,7 @@ export async function customFetch(input, options = {}) {
     }
   }
   const requestInfo = { method, url: resolveUrl(input) };
-  const response = await fetch(input, { ...init, method, headers });
+  const response = await apiRequest(input, { ...init, method, headers });
   if (!response.ok) {
     const errorData = await parseErrorBody(response, method);
     throw new ApiError(response, errorData, requestInfo);

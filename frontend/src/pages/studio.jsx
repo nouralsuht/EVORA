@@ -1,7 +1,7 @@
 import { LoadingProgress } from "@/components/loading-progress";
 import { ExperienceReview } from "@/components/experience-review";
 import { useRef, useState } from "react";
-import { useUser } from "@clerk/react";
+import { useUser } from "@/customer";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Camera,

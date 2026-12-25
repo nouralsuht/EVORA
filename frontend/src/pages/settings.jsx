@@ -2,8 +2,7 @@ import { LoadingProgress } from "@/components/loading-progress";
 import { ExperienceReview } from "@/components/experience-review";
 import { clearLookPreviews } from "@/utils/look-settings";
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "wouter";
-import { useAuth, useClerk, useUser } from "@clerk/react";
+import { useUser } from "@/customer";
 import { customFetch } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -51,14 +50,10 @@ import { useI18n } from "@/utils/i18n";
 import { apiErrorMessage, invalidateBeauty } from "@/utils/api-helpers";
 import { buildIcs, reminderDays } from "@/utils/reminders";
 const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 export default function Settings() {
   const [reviewOpen, setReviewOpen] = useState(false);
   const { tr, lang, setLang } = useI18n();
-  const { isSignedIn, user } = useUser();
-  const { getToken } = useAuth();
-  const { signOut } = useClerk();
-  const [, setLocation] = useLocation();
+  const { isSignedIn, user, deleteAccount } = useUser();
   const qc = useQueryClient();
   const { toast } = useToast();
   const rem = useGetBeautyReminders({
@@ -121,14 +116,9 @@ export default function Settings() {
     setFeedbackSent(false);
     setSendingFeedback(true);
     try {
-      const token = await getToken();
-      if (!token) {
-        toast({ title: tr("Please sign in to send feedback.", "سجّلي الدخول لإرسال الملاحظة.") });
-        return;
-      }
       await customFetch("/api/feedback", {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+
         body: JSON.stringify({ type: fields.get("type"), subject, message }),
       });
       form.reset();
@@ -687,11 +677,7 @@ export default function Settings() {
                           onClick={async () => {
                             setDeletingAccount(true);
                             try {
-                              await wipe.mutateAsync(undefined);
-                              await user?.delete();
-                              qc.clear();
-                              await signOut({ redirectUrl: basePath || "/" });
-                              setLocation("/");
+                              await deleteAccount();
                             } catch (e) {
                               toast({
                                 title: apiErrorMessage(e, tr),

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImageIcon, Plus, Pencil, Trash2, RotateCcw, X } from "lucide-react";
-import { adminRequest } from "./api.js";
+import { adminRequest } from "../Api.js";
 import "./products.css";
 const categories = {
   cleanser: "Face cleanser",

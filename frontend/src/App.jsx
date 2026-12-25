@@ -1,10 +1,7 @@
+import { CustomerProvider } from "@/customer";
 import { RequestProgress } from "@/components/loading-progress";
-import { useEffect, useRef } from "react";
-import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import { ClerkProvider, useClerk } from "@clerk/react";
-import { ThemeProvider, useTheme } from "next-themes";
-import { publishableKeyFromHost } from "@clerk/react/internal";
-import { arSA } from "@clerk/localizations";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ThemeProvider } from "next-themes";
 import { Route, Switch, useLocation, Router as WouterRouter } from "wouter";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { Toaster } from "@/components/ui/toaster";
@@ -26,117 +23,7 @@ import { SignInPage, SignUpPage } from "@/pages/auth";
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
-const clerkPubKey = publishableKeyFromHost(
-  window.location.hostname,
-  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
-);
-const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
-function stripBase(path) {
-  return basePath && path.startsWith(basePath) ? path.slice(basePath.length) || "/" : path;
-}
-if (!clerkPubKey) {
-  throw new Error("Missing VITE_CLERK_PUBLISHABLE_KEY in .env file");
-}
-function buildClerkAppearance(dark) {
-  const c = dark
-    ? {
-        primary: "#e3c2d6",
-        onPrimary: "#24182a",
-        fg: "#f6eef8",
-        muted: "#c3b4c8",
-        bg: "#221829",
-        input: "#2c2033",
-        border: "#45354d",
-        accent: "#e3a3c3",
-        success: "#7fc3a0",
-        danger: "#ec7a8f",
-        alertBg: "#2c2033",
-      }
-    : {
-        primary: "#4b344b",
-        onPrimary: "#fcfaf8",
-        fg: "#31263a",
-        muted: "#6d6172",
-        bg: "#fffafc",
-        input: "#fcfaf8",
-        border: "#eadde5",
-        accent: "#a3527a",
-        success: "#3f7a5d",
-        danger: "#b8344f",
-        alertBg: "#f8f0f3",
-      };
-  return {
-    cssLayerName: "clerk",
-    options: {
-      logoPlacement: "inside",
-      logoLinkUrl: basePath || "/",
-      logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
-      socialButtonsPlacement: "top",
-      socialButtonsVariant: "blockButton",
-    },
-    variables: {
-      colorPrimary: c.primary,
-      colorForeground: c.fg,
-      colorMutedForeground: c.muted,
-      colorDanger: c.danger,
-      colorBackground: c.bg,
-      colorInput: c.input,
-      colorInputForeground: c.fg,
-      colorNeutral: c.fg,
-      fontFamily: "'DM Sans', 'IBM Plex Sans Arabic', sans-serif",
-      borderRadius: "0.9rem",
-    },
-    elements: {
-      rootBox: "w-full flex justify-center",
-      cardBox: `bg-[${c.bg}] rounded-[1.8rem] w-[440px] max-w-full overflow-hidden border border-[${c.border}] shadow-[0_30px_80px_-30px_rgba(75,52,75,.35)]`,
-      card: "!shadow-none !border-0 !bg-transparent !rounded-none",
-      footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
-      headerTitle: {
-        fontFamily: "'Playfair Display', 'Noto Naskh Arabic', serif",
-        fontSize: "1.9rem",
-        fontWeight: 500,
-        color: c.primary,
-      },
-      headerSubtitle: { color: c.muted },
-      socialButtonsBlockButtonText: { color: c.fg, fontWeight: 500 },
-      formFieldLabel: { color: c.primary, fontWeight: 500 },
-      footerActionLink: { color: c.accent, fontWeight: 600 },
-      footerActionText: { color: c.muted },
-      dividerText: { color: c.muted },
-      identityPreviewEditButton: { color: c.accent },
-      formFieldSuccessText: { color: c.success },
-      alertText: { color: c.fg },
-      logoBox: "justify-center",
-      logoImage: "h-12 w-12",
-      socialButtonsBlockButton: `border border-[${c.border}] bg-[${c.input}] rounded-full`,
-      formButtonPrimary: `bg-[${c.primary}] rounded-full h-11 text-[${c.onPrimary}] normal-case`,
-      formFieldInput: `rounded-xl border-[${c.border}] bg-[${c.input}] h-11`,
-      footerAction: "justify-center",
-      dividerLine: `bg-[${c.border}]`,
-      alert: `rounded-xl border border-[${c.border}] bg-[${c.alertBg}]`,
-      otpCodeFieldInput: `border-[${c.border}]`,
-      formFieldRow: "gap-3",
-      main: "gap-5",
-    },
-  };
-}
-const clerkAppearanceLight = buildClerkAppearance(false);
-const clerkAppearanceDark = buildClerkAppearance(true);
-function ClerkQueryClientCacheInvalidator() {
-  const { addListener } = useClerk();
-  const qc = useQueryClient();
-  const prevUserIdRef = useRef(undefined);
-  useEffect(() => {
-    const unsubscribe = addListener(({ user }) => {
-      const userId = user?.id ?? null;
-      if (prevUserIdRef.current !== undefined && prevUserIdRef.current !== userId) qc.clear();
-      prevUserIdRef.current = userId;
-    });
-    return unsubscribe;
-  }, [addListener, qc]);
-  return null;
-}
 function RoutedErrorBoundary({ children }) {
   const [location] = useLocation();
   return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>;
@@ -163,59 +50,19 @@ function Routes() {
     </Shell>
   );
 }
-function ClerkProviderWithRoutes() {
-  const [, setLocation] = useLocation();
+function AppRoutes() {
   const { lang } = useI18n();
-  const base = lang === "ar" ? arSA : {};
-  const { resolvedTheme } = useTheme();
-  const clerkAppearance = resolvedTheme === "dark" ? clerkAppearanceDark : clerkAppearanceLight;
   return (
-    <ClerkProvider
-      publishableKey={clerkPubKey}
-      proxyUrl={clerkProxyUrl}
-      appearance={clerkAppearance}
-      signInUrl={`${basePath}/sign-in`}
-      signUpUrl={`${basePath}/sign-up`}
-      localization={{
-        ...base,
-        signIn: {
-          ...base.signIn,
-          start:
-            lang === "ar"
-              ? {
-                  title: "مرحبًا بعودتك",
-                  subtitle: "سجّلي الدخول إلى مساحتك في LUMÉRA",
-                  actionText: "ليس لديكِ حساب؟",
-                  actionLink: "إنشاء حساب",
-                }
-              : { title: "Welcome back", subtitle: "Sign in to your LUMÉRA space" },
-        },
-        signUp: {
-          ...base.signUp,
-          start:
-            lang === "ar"
-              ? {
-                  title: "أنشئي مساحتك",
-                  subtitle: "ملفك ورفّك وإطلالاتك في مكان واحد",
-                  actionText: "لديكِ حساب؟",
-                  actionLink: "تسجيل الدخول",
-                }
-              : { title: "Create your space", subtitle: "Your profile, shelf and looks in one place" },
-        },
-      }}
-      routerPush={(to) => setLocation(stripBase(to))}
-      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
-    >
-      <QueryClientProvider client={queryClient}>
-        <ClerkQueryClientCacheInvalidator />
+    <QueryClientProvider client={queryClient}>
+      <CustomerProvider>
         <RequestProgress ar={lang === "ar"} />
         <ReminderRunner />
         <TooltipProvider>
           <Routes />
           <Toaster />
         </TooltipProvider>
-      </QueryClientProvider>
-    </ClerkProvider>
+      </CustomerProvider>
+    </QueryClientProvider>
   );
 }
 function App() {
@@ -229,7 +76,7 @@ function App() {
     >
       <LanguageProvider>
         <WouterRouter base={basePath}>
-          <ClerkProviderWithRoutes />
+          <AppRoutes />
         </WouterRouter>
       </LanguageProvider>
     </ThemeProvider>

@@ -2,6 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BeautyPlan;
+use App\Models\BeautyProduct;
+use App\Models\BeautyProfile;
+use App\Models\BeautyReminder;
+use App\Models\BeautyRoutine;
+use App\Models\BeautyUsage;
+use App\Models\FeedbackMessage;
+use App\Models\MakeupLook;
+use App\Models\PremiumMembership;
+use App\Models\SkinAnalysis;
+use App\Models\StripeSubscription;
+
 // Import the custom exception class used to handle application-specific errors.
 use App\Support\BeautyException;
 
@@ -83,7 +95,7 @@ class AdminOverviewController
         $today = now('UTC')->startOfDay();
         $period = $today->format('Y-m');
         $start = $today->copy()->subDays(13);
-        $counts = DB::table('skin_analyses')
+        $counts = SkinAnalysis::query()
             ->where('created_at', '>=', $start)
             ->where('created_at', '<', $today->copy()->addDay())
             ->selectRaw('DATE(created_at) AS day, COUNT(*) AS total')
@@ -102,30 +114,30 @@ class AdminOverviewController
         return response()->json([
             'analysisActivity' => $activity,
             'planCounts' => $this->planCounts($today->toDateString()),
-            'routinesCount' => DB::table('beauty_routines')->count(),
-            'remindersCount' => DB::table('beauty_reminders')->count(),
+            'routinesCount' => BeautyRoutine::query()->count(),
+            'remindersCount' => BeautyReminder::query()->count(),
             'recentActivity' => $this->recentActivity(),
 
             // Count the total number of records in the beauty_profiles table.
             //
             // Each record represents a beauty profile.
             // count() returns the total number of rows in this table.
-            'profilesCount' => DB::table('beauty_profiles')->count(),
+            'profilesCount' => BeautyProfile::query()->count(),
 
             // Count the total number of records in the skin_analyses table.
             //
             // This represents the total number of skin analysis records
             // stored in the database.
-            'analysesCount' => DB::table('skin_analyses')->count(),
+            'analysesCount' => SkinAnalysis::query()->count(),
 
             // Count the total number of beauty products stored in the database.
             //
             // The count() method counts all rows in the beauty_products table.
-            'productsCount' => DB::table('beauty_products')->count(),
+            'productsCount' => BeautyProduct::query()->count(),
 
             // Calculate the total number of AI actions performed during the current month.
             //
-            // DB::table('beauty_usage'):
+            // BeautyUsage::query():
             // Access the beauty_usage database table.
             //
             // where('period', $period):
@@ -145,7 +157,7 @@ class AdminOverviewController
             // Example:
             // If the matching records contain 10, 15, and 5,
             // the result will be 30.
-            'aiActionsThisMonth' => (int) DB::table('beauty_usage')
+            'aiActionsThisMonth' => (int) BeautyUsage::query()
                 ->where('period', $period)
                 ->sum('used'),
 
@@ -153,9 +165,9 @@ class AdminOverviewController
             //
             // This value can be displayed on the admin dashboard
             // to show how many makeup looks have been created or saved.
-            'looksCount' => DB::table('makeup_looks')->count(),
-            'feedbackCount' => DB::table('feedback_messages')->count(),
-            'ratingDistribution' => DB::table('feedback_messages')
+            'looksCount' => MakeupLook::query()->count(),
+            'feedbackCount' => FeedbackMessage::query()->count(),
+            'ratingDistribution' => FeedbackMessage::query()
                 ->where('type', 'review')
                 ->whereBetween('rating', [1, 5])
                 ->groupBy('rating')
@@ -165,14 +177,14 @@ class AdminOverviewController
     }
     private function planCounts(string $date): array
     {
-        $accountTables = ['beauty_products', 'skin_analyses', 'beauty_routines', 'beauty_reminders',
-            'makeup_looks', 'beauty_usage', 'beauty_premium_memberships', 'beauty_stripe_subscriptions'];
-        $accounts = DB::table('beauty_profiles')->select('user_id');
-        foreach ($accountTables as $table) {
-            $accounts->union(DB::table($table)->select('user_id'));
+        $accountTables = [BeautyProduct::class, SkinAnalysis::class, BeautyRoutine::class, BeautyReminder::class,
+            MakeupLook::class, BeautyUsage::class, PremiumMembership::class, StripeSubscription::class];
+        $accounts = BeautyProfile::query()->select('user_id');
+        foreach ($accountTables as $model) {
+            $accounts->union($model::query()->select('user_id'));
         }
 
-        $accounts->union(DB::table('feedback_messages')->select('clerk_user_id as user_id'));
+        $accounts->union(FeedbackMessage::query()->select('user_id as user_id'));
 
         $counts = DB::query()->fromSub($accounts, 'accounts')
             ->leftJoin('beauty_stripe_subscriptions as stripe', 'stripe.user_id', '=', 'accounts.user_id')
@@ -184,7 +196,7 @@ class AdminOverviewController
             ->groupBy('plan_code')->pluck('total', 'plan_code');
 
         $plans = ['free' => 'Free', 'premium' => 'Premium']
-            + DB::table('beauty_plans')->orderBy('name')->pluck('name', 'code')->all();
+            + BeautyPlan::query()->orderBy('name')->pluck('name', 'code')->all();
 
         $result = [];
         foreach ($plans as $code => $name) {
@@ -196,20 +208,20 @@ class AdminOverviewController
     private function recentActivity(): array
     {
         $sources = [
-            'beauty_profiles' => ['Skin profile updated', 'updated_at'],
-            'skin_analyses' => ['Skin analysis saved', 'created_at'],
-            'beauty_products' => ['Product added to shelf', 'created_at'],
-            'beauty_routines' => ['Routine saved', 'created_at'],
-            'makeup_looks' => ['Look saved', 'created_at'],
+            BeautyProfile::class => ['Skin profile updated', 'updated_at'],
+            SkinAnalysis::class => ['Skin analysis saved', 'created_at'],
+            BeautyProduct::class => ['Product added to shelf', 'created_at'],
+            BeautyRoutine::class => ['Routine saved', 'created_at'],
+            MakeupLook::class => ['Look saved', 'created_at'],
         ];
         $activity = null;
-        foreach ($sources as $table => [$label, $date]) {
-            $query = DB::table($table)->select('user_id')->selectRaw("$date AS occurred_at, ? AS action", [$label]);
+        foreach ($sources as $model => [$label, $date]) {
+            $query = $model::query()->select('user_id')->selectRaw("$date AS occurred_at, ? AS action", [$label]);
             $activity = $activity ? $activity->unionAll($query) : $query;
         }
 
-        $activity->unionAll(DB::table('feedback_messages')
-            ->select('clerk_user_id as user_id', 'created_at as occurred_at')
+        $activity->unionAll(FeedbackMessage::query()
+            ->select('user_id as user_id', 'created_at as occurred_at')
             ->selectRaw("CASE WHEN type = 'review' THEN 'Review submitted' ELSE 'Feedback submitted' END AS action")
             ->whereNotNull('created_at'));
 

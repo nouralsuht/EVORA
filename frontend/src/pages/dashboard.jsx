@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { skinHeading } from "@/utils/skin-heading";
-import { useUser } from "@clerk/react";
+import { useUser } from "@/customer";
 import { ArrowUpRight, Check, Circle, Package, Palette, ScanFace } from "lucide-react";
 import { useGetBeautySummary } from "@workspace/api-client-react";
 import { Container } from "@/components/shell";

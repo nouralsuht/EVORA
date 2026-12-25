@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bug, Filter, Lightbulb, RefreshCw, Search } from "lucide-react";
-import { adminRequest, pagePath, pageSummary } from "./api.js";
+import { adminRequest, pagePath, pageSummary } from "../Api.js";
 import { cssVariable, Pagination, ratings, stars } from "./shared.jsx";
 const experiences = ["Overall Experience", "Skin Analyses", "Saved Products", "Saved Looks"];
 const statusItems = [

@@ -1,3 +1,4 @@
+import { apiRequest } from "../Api.js";
 import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 const countryAliases = new Map([
@@ -17,7 +18,7 @@ function countryKey(name) {
   return countryAliases.get(key) ?? key;
 }
 async function loadShapes(signal) {
-  const response = await fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json", {
+  const response = await apiRequest("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json", {
     signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
     credentials: "omit",
     referrerPolicy: "no-referrer",

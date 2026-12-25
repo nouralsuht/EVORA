@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\ClerkIdentity;
+use App\Models\FeedbackMessage;
+
+use App\Services\CustomerIdentity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class FeedbackController extends Controller
 {
@@ -22,7 +23,7 @@ class FeedbackController extends Controller
         ]);
 
         $type = $filters['type'] ?? null;
-        $query = DB::table('feedback_messages')
+        $query = FeedbackMessage::query()
             ->when($type === 'feedback', fn ($query) => $query->whereIn('type', ['bug', 'suggestion']))
             ->when($type !== null && $type !== 'feedback', fn ($query) => $query->where('type', $type));
 
@@ -75,14 +76,14 @@ class FeedbackController extends Controller
             'status' => ['required', 'in:new,in_progress,resolved'],
         ]);
 
-        $message = DB::table('feedback_messages')->where('id', $id);
+        $message = FeedbackMessage::query()->where('id', $id);
         $updated = $message->update(['status' => $data['status'], 'updated_at' => now()]);
         abort_if($updated === 0 && !$message->exists(), 404);
 
         return response()->json(['status' => $data['status']]);
     }
 
-    public function store(Request $request, ClerkIdentity $identity): JsonResponse
+    public function store(Request $request, CustomerIdentity $identity): JsonResponse
     {
         $userId = $identity->required($request);
 
@@ -93,8 +94,8 @@ class FeedbackController extends Controller
             'message' => ['required_unless:type,review', 'nullable', 'string', 'max:3000'],
         ]);
 
-        $id = DB::table('feedback_messages')->insertGetId([
-            'clerk_user_id' => $userId,
+        $message = FeedbackMessage::query()->create([
+            'user_id' => $userId,
             'type' => $data['type'],
             'subject' => $data['subject'],
             'message' => $data['message'] ?? '',
@@ -103,6 +104,6 @@ class FeedbackController extends Controller
             'updated_at' => now(),
         ]);
 
-        return response()->json(['id' => $id, 'status' => 'new'], 201);
+        return response()->json(['id' => $message->getKey(), 'status' => 'new'], 201);
     }
 }

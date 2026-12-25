@@ -2,6 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BeautyPlan;
+use App\Models\BeautyProfile;
+use App\Models\BeautySetting;
+use App\Models\BeautyUsage;
+use App\Models\PremiumMembership;
+
 use App\Services\BeautyAllowance;
 use App\Support\BeautyException;
 use Illuminate\Http\JsonResponse;
@@ -22,7 +28,7 @@ class AdminAiUsageController
         $normalized = mb_strtolower($name);
         abort_if(in_array($normalized, ['free', 'premium'], true), 422, 'Choose a different plan name.');
         $code = 'custom-'.hash('sha256', $normalized);
-        $created = DB::table('beauty_plans')->insertOrIgnore([
+        $created = BeautyPlan::query()->insertOrIgnore([
             'code' => $code, 'name' => $name, 'monthly_limit' => $data['monthlyLimit'],
         ]);
         abort_unless($created, 422, 'A plan with that name already exists.');
@@ -42,14 +48,14 @@ class AdminAiUsageController
         ]);
 
         $reference = strtoupper($data['reference']);
-        $customer = DB::table('beauty_profiles')->select('user_id')->orderBy('user_id')->cursor()
+        $customer = BeautyProfile::query()->select('user_id')->orderBy('user_id')->cursor()
             ->first(fn ($profile) => AdminCustomerController::reference($profile->user_id) === $reference);
         if (!$customer) {
             throw new BeautyException(404, 'Customer reference not found.', 'CUSTOMER_NOT_FOUND');
         }
 
         $plan = $data['plan'];
-        if (!in_array($plan, ['free', 'premium'], true) && !DB::table('beauty_plans')->where('code', $plan)->exists()) {
+        if (!in_array($plan, ['free', 'premium'], true) && !BeautyPlan::query()->where('code', $plan)->exists()) {
             throw new BeautyException(422, 'Choose an existing plan.', 'PLAN_NOT_FOUND');
         }
 
@@ -58,11 +64,11 @@ class AdminAiUsageController
             $endsOn = isset($data['durationMonths'])
                 ? now('UTC')->addMonthsNoOverflow((int) $data['durationMonths'])->toDateString()
                 : ($data['endsOn'] ?? null);
-            DB::table('beauty_premium_memberships')->upsert([
+            PremiumMembership::query()->upsert([
                 ['user_id' => $customer->user_id, 'ends_on' => $endsOn, 'plan' => $plan],
             ], ['user_id'], ['ends_on', 'plan']);
         } else {
-            DB::table('beauty_premium_memberships')->where('user_id', $customer->user_id)->delete();
+            PremiumMembership::query()->where('user_id', $customer->user_id)->delete();
         }
 
         return response()->json(['reference' => $reference, 'plan' => $plan, 'endsOn' => $endsOn]);
@@ -85,12 +91,12 @@ class AdminAiUsageController
             ]);
 
             DB::transaction(function () use ($validated) {
-                DB::table('beauty_settings')->upsert([
+                BeautySetting::query()->upsert([
                     ['key' => BeautyAllowance::LIMIT_SETTING, 'value' => (int) $validated['monthlyLimit']],
                     ['key' => BeautyAllowance::PREMIUM_LIMIT_SETTING, 'value' => (int) $validated['premiumLimit']],
                 ], ['key'], ['value']);
                 foreach ($validated['customLimits'] ?? [] as $plan) {
-                    DB::table('beauty_plans')->where('code', $plan['code'])
+                    BeautyPlan::query()->where('code', $plan['code'])
                         ->update(['monthly_limit' => (int) $plan['monthlyLimit']]);
                 }
             });
@@ -100,7 +106,7 @@ class AdminAiUsageController
             'monthlyLimit' => $allowance->limit(),
             'premiumLimit' => $allowance->premiumLimit(),
             'customPlans' => $allowance->customPlans(),
-            'actionsThisMonth' => (int) DB::table('beauty_usage')
+            'actionsThisMonth' => (int) BeautyUsage::query()
                 ->where('period', now('UTC')->format('Y-m'))
                 ->sum('used'),
         ]);

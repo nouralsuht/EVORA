@@ -1,6 +1,6 @@
 import { LoadingProgress } from "@/components/loading-progress";
 import { useState } from "react";
-import { useAuth } from "@clerk/react";
+
 import { customFetch } from "@workspace/api-client-react";
 import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,6 @@ export function ExperienceReview({ open, onClose, experience }) {
 }
 function ReviewContent({ onClose, experience }) {
   const { tr, lang } = useI18n();
-  const { getToken } = useAuth();
   const { toast } = useToast();
   const [rating, setRating] = useState(0);
   const [pending, setPending] = useState(false);
@@ -33,14 +32,9 @@ function ReviewContent({ onClose, experience }) {
     setPending(true);
     setError("");
     try {
-      const token = await getToken();
-      if (!token) {
-        setError(tr("Please sign in to rate your experience.", "سجّلي الدخول لتقييم تجربتك."));
-        return;
-      }
       await customFetch("/api/feedback", {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+
         body: JSON.stringify({ type: "review", subject: experience, rating }),
       });
       toast({ title: tr("Thanks for rating your experience", "شكرًا لتقييم تجربتك") });

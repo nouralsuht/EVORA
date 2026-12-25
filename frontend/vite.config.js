@@ -10,7 +10,11 @@ if (Number.isNaN(port) || port <= 0) {
 }
 const basePath = process.env.BASE_PATH || "/";
 const localApiUrl = process.env.LUMERA_LOCAL_API_URL || "http://127.0.0.1:8027";
-const proxy = { "/api": { target: localApiUrl }, "/admin": { target: localApiUrl } };
+// The local workspaces under /api must be served by Vite, not forwarded to Laravel.
+const proxy = {
+  "^/api/(?!api-client-react/|api-zod/)": { target: localApiUrl },
+  "/admin": { target: localApiUrl },
+};
 export default defineConfig({
   base: basePath,
   plugins: [

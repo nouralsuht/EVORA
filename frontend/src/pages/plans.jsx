@@ -1,7 +1,7 @@
 import { LoadingProgress } from "@/components/loading-progress";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { useUser } from "@clerk/react";
+import { useUser } from "@/customer";
 import { ArrowUpRight, Check, Sparkle } from "lucide-react";
 import { customFetch, useGetBeautySummary } from "@workspace/api-client-react";
 import { Container } from "@/components/shell";

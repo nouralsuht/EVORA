@@ -1,5 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Noto+Naskh+Arabic:wght@400;500;600&display=swap');
-@layer theme, base, clerk, components, utilities;
+@layer theme, base, components, utilities;
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @plugin "@tailwindcss/typography";
@@ -454,16 +454,16 @@ html[dir='rtl'] .marquee { animation-direction: reverse; }
 @keyframes twinkle { 0%,100% { opacity: .35; transform: scale(.85) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
 .twinkle { animation: twinkle 4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .rise, .marquee, .twinkle { animation: none !important; } }
-.cl-formFieldInput::placeholder { color: #786c7d; opacity: 1; }
-.cl-formButtonPrimary:hover { background: #a373a3 !important; }
-.cl-socialButtonsBlockButton:hover { background: #f4e7ed !important; }
+.auth-formFieldInput::placeholder { color: #786c7d; opacity: 1; }
+.auth-formButtonPrimary:hover { background: #a373a3 !important; }
+.auth-socialButtonsBlockButton:hover { background: #f4e7ed !important; }
 .dark { color-scheme: dark; }
 .dark body::after { mix-blend-mode: soft-light; opacity: .08; }
 .dark .aura { background-image: radial-gradient(60% 60% at 15% 10%, #a373a326, transparent 70%), radial-gradient(50% 50% at 90% 20%, #b76e8b1f, transparent 70%), radial-gradient(40% 50% at 60% 100%, #c9a26b14, transparent 70%); }
 .dark .lift:hover { box-shadow: 0 22px 50px -24px rgba(0,0,0,.6); }
-.dark .cl-formFieldInput::placeholder { color: hsl(var(--muted-foreground)); }
-.dark .cl-formButtonPrimary:hover { background: #d7a8c6 !important; }
-.dark .cl-socialButtonsBlockButton:hover { background: hsl(var(--muted)) !important; }
+.dark .auth-formFieldInput::placeholder { color: hsl(var(--muted-foreground)); }
+.dark .auth-formButtonPrimary:hover { background: #d7a8c6 !important; }
+.dark .auth-socialButtonsBlockButton:hover { background: hsl(var(--muted)) !important; }
 
 /* The landing navigation and masthead share the same top surface. */
 .landing-nav {
@@ -518,20 +518,20 @@ html[dir='rtl'] .marquee { animation-direction: reverse; }
 .dark .landing-headline em { color: #eac2d9; }
 .dark .landing-summary { color: #f1deed; }
 
-/* Clerk renders its password toggle inside the input wrapper on both auth pages. */
-.lumera-auth .cl-formFieldInputShowPasswordButton {
+/* Password visibility control. */
+.lumera-auth .auth-formFieldInputShowPasswordButton {
   background: transparent;
   border: 0;
   box-shadow: none;
   color: hsl(var(--muted-foreground));
 }
 
-.lumera-auth .cl-formFieldInputShowPasswordButton:is(:hover, :active, :focus-visible) {
+.lumera-auth .auth-formFieldInputShowPasswordButton:is(:hover, :active, :focus-visible) {
   background: transparent;
   color: hsl(var(--foreground));
 }
 
-.lumera-auth .cl-formFieldInputShowPasswordButton:focus-visible {
+.lumera-auth .auth-formFieldInputShowPasswordButton:focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: -3px;
 }

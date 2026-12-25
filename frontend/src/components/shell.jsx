@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { useClerk, useUser } from "@clerk/react";
+import { useUser } from "@/customer";
 import { Menu, LogOut, Settings as SettingsIcon, X, Languages } from "lucide-react";
 import {
   DropdownMenu,
@@ -15,7 +15,6 @@ import { NotificationBell } from "@/components/notification-bell";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useI18n } from "@/utils/i18n";
 import { cn } from "@/utils/utils";
-const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 export function useNav() {
   const { tr } = useI18n();
   return [
@@ -46,12 +45,11 @@ export function LangToggle({ className }) {
   );
 }
 function UserMenu() {
-  const { user } = useUser();
-  const { signOut } = useClerk();
+  const { user, signOut } = useUser();
   const { tr } = useI18n();
   const [, setLocation] = useLocation();
   if (!user) return null;
-  const name = user.firstName || user.primaryEmailAddress?.emailAddress || "";
+  const name = user.firstName || user.email || "";
   const initials =
     (user.firstName?.[0] ?? name[0] ?? "L").toUpperCase() + (user.lastName?.[0] ?? "").toUpperCase();
   return (
@@ -62,8 +60,8 @@ function UserMenu() {
           data-testid="button-user-menu"
           className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-[var(--orchid)] to-[var(--rose)] text-xs font-semibold text-white ring-2 ring-[#eacdd5] dark:ring-border"
         >
-          {user.imageUrl && user.hasImage ? (
-            <img src={user.imageUrl} alt="" className="h-full w-full object-cover" />
+          {user.avatar ? (
+            <img src={user.avatar} alt="" className="h-full w-full object-cover" />
           ) : (
             initials
           )}
@@ -74,14 +72,14 @@ function UserMenu() {
           className="truncate font-normal text-muted-foreground"
           data-testid="text-user-email"
         >
-          {user.primaryEmailAddress?.emailAddress}
+          {user.email}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => setLocation("/settings")} data-testid="menu-settings">
           <SettingsIcon className="h-4 w-4" /> {tr("Settings & privacy", "الإعدادات والخصوصية")}
         </DropdownMenuItem>
         <DropdownMenuItem
-          onClick={() => void signOut({ redirectUrl: basePath || "/" })}
+          onClick={() => void signOut()}
           data-testid="menu-sign-out"
         >
           <LogOut className="h-4 w-4" /> {tr("Sign out", "تسجيل الخروج")}

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { adminRequest } from "./api.js";
+import { adminRequest } from "../Api.js";
 const usageKey = ["ai-usage"];
 const limitInput = { type: "number", min: 0, max: 10_000, step: 1, required: true };
 export function AiUsage({ token, onNavigate }) {

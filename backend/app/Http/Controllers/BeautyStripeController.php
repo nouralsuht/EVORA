@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\ClerkIdentity;
+use App\Models\StripeSubscription;
+
+use App\Services\CustomerIdentity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,12 +26,12 @@ class BeautyStripeController
             ->asForm()->connectTimeout(5)->timeout(12);
     }
 
-    public function checkout(Request $request, ClerkIdentity $identity): JsonResponse
+    public function checkout(Request $request, CustomerIdentity $identity): JsonResponse
     {
         $user = $identity->required($request);
         abort_unless(self::configured(), 503, 'Stripe sandbox is not configured.');
         $url = DB::transaction(function () use ($user) {
-            $rows = DB::table('beauty_stripe_subscriptions');
+            $rows = StripeSubscription::query();
             $rows->insertOrIgnore(['user_id' => $user]);
             $row = $rows->where('user_id', $user)->lockForUpdate()->first();
             $price = config('services.stripe.premium_price');
@@ -58,13 +60,13 @@ class BeautyStripeController
         return response()->json(['url' => $url]);
     }
 
-    public function confirm(Request $request, ClerkIdentity $identity): JsonResponse
+    public function confirm(Request $request, CustomerIdentity $identity): JsonResponse
     {
         $user = $identity->required($request);
         abort_unless(self::configured(), 503);
 
         $active = DB::transaction(function () use ($user) {
-            $rows = DB::table('beauty_stripe_subscriptions')->where('user_id', $user);
+            $rows = StripeSubscription::query()->where('user_id', $user);
             $row = $rows->lockForUpdate()->first();
             if (!$row?->checkout_id) return false;
 
@@ -102,7 +104,7 @@ class BeautyStripeController
         $object = $event['data']['object'] ?? [];
         $type = $event['type'] ?? '';
         DB::transaction(function () use ($type, $object) {
-            $rows = DB::table('beauty_stripe_subscriptions');
+            $rows = StripeSubscription::query();
             if ($type === 'checkout.session.completed' && ($object['mode'] ?? null) === 'subscription') {
                 $row = $rows->where('checkout_id', $object['id'])->lockForUpdate()->first();
                 $id = $object['subscription'];

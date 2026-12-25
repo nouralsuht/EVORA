@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { useUser } from "@clerk/react";
+import { useUser } from "@/customer";
 import { LockKeyhole, Sparkle } from "lucide-react";
 import { useGetBeautySummary } from "@workspace/api-client-react";
 import { useI18n, formatDate } from "@/utils/i18n";

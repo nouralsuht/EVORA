@@ -2,9 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Services\{BeautyAllowance, BeautyCatalog, ClerkIdentity};
+use App\Services\{BeautyAllowance, BeautyCatalog, CustomerIdentity};
 use App\Support\{BeautyException, Contract};
-use Firebase\JWT\JWT;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Http\Request;
@@ -16,16 +15,16 @@ use Tests\TestCase;
 class BeautyMigrationTest extends TestCase
 {
     use RefreshDatabase;
-    private ?ClerkIdentity $testIdentity = null;
+    private ?CustomerIdentity $testIdentity = null;
 
     private function user(string $id = 'user_first'): static
     {
         if ($this->testIdentity === null) {
-            $this->testIdentity = new class($id) extends ClerkIdentity {
+            $this->testIdentity = new class($id) extends CustomerIdentity {
                 public function __construct(public string $id) {}
                 public function current(Request $request): ?string { return $this->id; }
             };
-            $this->app->instance(ClerkIdentity::class, $this->testIdentity);
+            $this->app->instance(CustomerIdentity::class, $this->testIdentity);
         } else $this->testIdentity->id = $id;
         return $this;
     }
@@ -74,6 +73,23 @@ class BeautyMigrationTest extends TestCase
         return ['name' => 'Gentle Cleanser', 'brand' => 'Test', 'category' => 'cleanser', 'ingredients' => 'Aqua, Glycerin', 'instructions' => '', 'confirmed' => true];
     }
 
+    public function test_analysis_photos_are_private_and_feedback_keeps_the_customer_owner(): void
+    {
+        $analysis = \App\Models\SkinAnalysis::query()->forceCreate([
+            'user_id' => 'user_first', 'data' => '{}', 'created_at' => now(),
+        ]);
+        $analysis->photo()->forceCreate(['image' => 'fixture']);
+        $url = "/api/beauty/analyses/{$analysis->id}/photo";
+        $this->user()->getJson($url)->assertOk()->assertExactJson(['image' => 'fixture']);
+        $this->user('user_other')->getJson($url)->assertNotFound();
+        $feedback = $this->postJson('/api/feedback', [
+            'type' => 'suggestion', 'subject' => 'Shelf', 'message' => 'Add a filter',
+        ])->assertCreated()->assertJsonPath('status', 'new');
+        $this->assertDatabaseHas('feedback_messages', [
+            'id' => $feedback->json('id'), 'user_id' => 'user_other',
+        ]);
+    }
+
     public function test_guest_contracts_and_write_protection(): void
     {
         $this->getJson('/api/healthz')->assertOk()->assertJson(['status' => 'ok']);
@@ -104,7 +120,9 @@ class BeautyMigrationTest extends TestCase
         $this->getJson('/api/beauty/summary')->assertJsonPath('profile.skinFeel', 'مشدودة أو جافة');
         $reminders = ['enabled' => true, 'morningTime' => '08:15', 'eveningTime' => '21:30', 'waterEnabled' => true, 'waterInterval' => 120, 'timezone' => 'Asia/Amman'];
         $this->putJson('/api/beauty/reminders', $reminders)->assertOk();
-        $this->getJson('/api/beauty/reminders')->assertExactJson($reminders);
+        $this->getJson('/api/beauty/reminders')->assertExactJson([
+            ...$reminders, 'emailEnabled' => false, 'days' => [1, 2, 3, 4, 5, 6, 7],
+        ]);
         $look = ['name' => 'Arabic إطلالة', 'lipColor' => '#aa4455', 'blushColor' => '#cc7788', 'eyeColor' => '#998877', 'intensity' => 0.65, 'lipEnabled' => true, 'blushEnabled' => true, 'eyeEnabled' => true,
             'lipIntensity' => 0, 'foundationIntensity' => 0.9, 'lashesIntensity' => 0.2, 'browsIntensity' => 0.7, 'foundationCoverage' => 'full', 'browsEnabled' => true, 'eyelinerStyle' => 'winged', 'lashesStyle' => 'wispy'];
         $id = $this->postJson('/api/beauty/looks', $look)->assertCreated()->json('id');
@@ -134,7 +152,7 @@ class BeautyMigrationTest extends TestCase
         $this->getJson('/api/beauty/summary')->assertJsonPath('profile', null)->assertJsonPath('aiUsed', 5);
     }
 
-    public function test_ai_routine_output_is_saved_and_product_changes_invalidate_it(): void
+    public function test_ai_routine_is_preserved_when_a_product_is_added(): void
     {
         $this->user()->putJson('/api/beauty/profile', $this->profileData())->assertOk();
         $out = ['title' => 'روتيني', 'morning' => [['order' => 1, 'title' => 'تنظيف', 'product' => 'غسول', 'instructions' => 'حسب الملصق', 'frequency' => 'يوميًا', 'fromShelf' => false]], 'evening' => [], 'warnings' => ['اختبار حساسية'], 'recommendations' => [['category' => 'مرطب', 'reason' => 'الجفاف', 'shoppingTip' => 'قارني الملصق']]];
@@ -142,8 +160,9 @@ class BeautyMigrationTest extends TestCase
         $this->postJson('/api/beauty/routine', ['language' => 'ar', 'consent' => true])->assertCreated()->assertJsonPath('title', 'روتيني');
         $this->getJson('/api/beauty/routine')->assertJsonPath('recommendations.0.category', 'مرطب');
         $this->getJson('/api/beauty/summary')->assertJsonPath('aiUsed', 1);
+        $saved = $this->getJson('/api/beauty/routine')->assertOk()->json();
         $this->postJson('/api/beauty/products', $this->productData())->assertCreated();
-        $this->getJson('/api/beauty/routine')->assertContent('null');
+        $this->getJson('/api/beauty/routine')->assertExactJson($saved);
     }
 
     public function test_invalid_image_and_missing_consent_never_spend_quota(): void
@@ -172,22 +191,6 @@ class BeautyMigrationTest extends TestCase
         $this->getJson('/api/beauty/summary')->assertJsonPath('aiUsed', 2);
         $this->assertStringNotContainsString('data:image', DB::table('skin_analyses')->value('data'));
         $this->assertStringNotContainsString('data:image', DB::table('beauty_profiles')->value('data'));
-    }
-
-    public function test_signed_session_cookie_with_official_sdk_and_rejection_of_wrong_origin_expired_and_forged_tokens(): void
-    {
-        $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
-        openssl_pkey_export($key, $private);
-        $public = openssl_pkey_get_details($key)['key'];
-        config(['beauty.clerk_jwt_key' => $public]);
-        $payload = ['sub' => 'user_signed', 'sid' => 'sess_test', 'iss' => 'https://test.clerk.accounts.dev', 'azp' => 'http://localhost', 'iat' => time(), 'nbf' => time() - 1, 'exp' => time() + 300, 'v' => 2];
-        $token = JWT::encode($payload, $private, 'RS256', 'test');
-        $this->withCredentials()->withUnencryptedCookie('__session', $token)->getJson('/api/beauty/summary')->assertOk()->assertJsonPath('signedIn', true);
-        foreach ([['azp' => 'https://evil.example'], ['exp' => time() - 60]] as $patch) {
-            $bad = JWT::encode([...$payload, ...$patch], $private, 'RS256', 'test');
-            $this->withUnencryptedCookie('__session', $bad)->getJson('/api/beauty/summary')->assertUnauthorized();
-        }
-        $this->withUnencryptedCookie('__session', $token.'tampered')->getJson('/api/beauty/summary')->assertUnauthorized();
     }
 
     public function test_catalog_category_mapping_matches_shared_fixtures(): void

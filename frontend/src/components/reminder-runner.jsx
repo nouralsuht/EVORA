@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useUser } from "@clerk/react";
+import { useUser } from "@/customer";
 import { useGetBeautyReminders, getGetBeautyRemindersQueryKey } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/utils/i18n";

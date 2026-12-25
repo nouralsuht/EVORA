@@ -2,7 +2,7 @@ import { LoadingProgress } from "@/components/loading-progress";
 import { ExperienceReview } from "@/components/experience-review";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
-import { useUser } from "@clerk/react";
+import { useUser } from "@/customer";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Check, Trash2, ScanLine, AlertTriangle, RotateCcw } from "lucide-react";
 import {

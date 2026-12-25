@@ -10,7 +10,6 @@ class BeautySecurity
 {
     public function handle(Request $request, Closure $next)
     {
-        if ($request->is('api/__clerk', 'api/__clerk/*')) return $next($request);
         if ((int) $request->header('Content-Length', 0) > 25_000_000) {
             throw new BeautyException(413, 'Your photo is too large.', 'PHOTO_TOO_LARGE');
         }

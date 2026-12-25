@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { adminRequest } from "./api.js";
+import { adminRequest } from "../Api.js";
 import { cssVariable, numberFormat } from "./shared.jsx";
 const metrics = [
   ["profilesCount", "Skin Profiles"],

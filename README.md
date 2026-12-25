@@ -30,13 +30,17 @@ LUMERA is a full-stack beauty application that combines photo-based skincare ins
 
 | Area | Technologies |
 | --- | --- |
-| Frontend | React, JavaScript (JSX), Vite, Tailwind CSS |
-| Backend | Laravel 13, PHP, REST API |
+| Frontend | React, JavaScript (JSX), Vite, Tailwind CSS, Axios, TanStack Query |
+| Backend | Laravel 13, PHP, Eloquent ORM, REST API |
 | Database | MySQL |
-| Authentication | Clerk for customer sign-in, Laravel Sanctum for admin API access |
+| Authentication | Laravel Sanctum for customers and admins, Laravel Socialite for Google sign-in |
 | Image processing | MediaPipe and Canvas for makeup, a configured vision model for AI analysis |
 
 The customer and admin interfaces use React in `frontend/`. Laravel lives in `backend/` and serves the admin entry page and APIs.
+
+Both interfaces share the Axios client in [frontend/src/Api.js](frontend/src/Api.js). Customer requests use a first-party session cookie and CSRF protection through Sanctum. Admin requests attach the Sanctum bearer token only to admin API calls. Logout revokes the current token.
+
+[Eloquent models](backend/app/Models) map the existing tables. Customers and admins share the Laravel users table with separate roles. Customer records use the account ID. The monthly usage counter is scoped by both `user_id` and `period`.
 
 ## Run locally
 
@@ -54,7 +58,7 @@ Already set up? Skip to [daily startup](#daily-startup).
 
 - Git, PHP **8.4.1+** within PHP 8.x, Composer 2 and MySQL. If you use XAMPP, start MySQL. Apache is optional. Check the PHP version in your terminal because XAMPP may bundle an older PHP.
 - Node.js **22.12+** and pnpm **10.34.9**. The frontend uses pnpm workspaces and a shared dependency catalog.
-- A [Clerk development application](https://dashboard.clerk.com/) with a publishable key and a secret key from the same application. The React app checks for a publishable key at startup.
+- For Google sign-in, create a Web application client in [Google Auth Platform](https://console.cloud.google.com/auth/clients). Register the exact backend callback URL shown below. Email registration works independently.
 
 Check your tools. Run the npm install line once if you need the pinned pnpm version.
 
@@ -100,7 +104,7 @@ composer install
 php artisan key:generate
 ```
 
-Edit **`backend/.env`**. Keep the generated `APP_KEY`. Replace the SQLite setting, uncomment the database fields and add any missing lines below. Replace the three placeholders with your own values. Use `DB_PASSWORD=` only if the local account actually has an empty password.
+Edit **`backend/.env`**. Keep the generated `APP_KEY`. Replace the SQLite setting, uncomment the database fields and add any missing lines below. Replace the database and Google placeholders with your own values. Use `DB_PASSWORD=` only if the local account actually has an empty password.
 
 ```dotenv
 APP_URL=http://127.0.0.1:8027
@@ -112,7 +116,9 @@ DB_PORT=3306
 DB_DATABASE=lumera
 DB_USERNAME=your_mysql_username
 DB_PASSWORD="your_mysql_password"
-CLERK_SECRET_KEY=your_clerk_secret_key
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_REDIRECT_URI=http://127.0.0.1:8027/auth/google/callback
 ```
 
 Save the file, then run these commands from `backend/`.
@@ -134,10 +140,10 @@ cd frontend
 pnpm.cmd install --frozen-lockfile
 ```
 
-Create **`frontend/.env.local`** with your Clerk publishable key.
+Create **`frontend/.env.local`** with the origin of your Laravel server.
 
 ```dotenv
-VITE_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
+VITE_API_ORIGIN=http://127.0.0.1:8027
 ```
 
 Keep secret keys in `backend/.env`. Values prefixed with `VITE_` are visible to browsers. Keep both local environment files out of Git.
@@ -149,7 +155,7 @@ pnpm.cmd run build:admin
 npm.cmd run dev
 ```
 
-Open the [customer app](http://127.0.0.1:5181) and sign up using Clerk. Check [API health through Vite](http://127.0.0.1:5181/api/healthz) to verify the proxy. Rebuild the admin interface after changing its source. Laravel loads the generated files from `backend/public/admin-assets/`.
+Open the [customer app](http://127.0.0.1:5181) and sign up with Google or email. Email registration and password reset use a six-digit code valid for ten minutes. Set up SMTP for delivery. With the default log mailer, use the local Laravel log during development. Keep the Google secret in the backend only. Check [API health through Vite](http://127.0.0.1:5181/api/healthz) to verify the proxy. Rebuild the admin interface after changing its source. Laravel loads the generated files from `backend/public/admin-assets/`.
 
 ### Daily startup
 
@@ -175,9 +181,25 @@ If PowerShell blocks `npm.ps1`, use `npm.cmd run dev`. Stop each server with Ctr
 
 From `frontend/`, run `npm test` for the JavaScript tests and `npm run build` to build both React interfaces.
 
+### Backend checks
+
+The database tests **recreate tables**. Use a disposable MySQL instance with a dedicated `lumera` account limited to the `lumera_test` database. On Windows the test guard requires loopback port 33971. With that instance running, set the test account password in `DB_PASSWORD` for a separate PowerShell terminal and run the following from the repository root.
+
+```powershell
+cd backend
+$env:DB_HOST = '127.0.0.1'
+$env:DB_PORT = '33971'
+$env:DB_SOCKET = '(empty)'
+$env:DB_DATABASE = 'lumera_test'
+$env:DB_USERNAME = 'lumera'
+php vendor/bin/phpunit
+```
+
+Socialite tests use a simulated Google response. To verify live OAuth, use the same host for both apps (127.0.0.1) and register the exact callback in Google Cloud. If Laravel runs on port 8026, use 8026 in APP_URL, SERVER_PORT, GOOGLE_REDIRECT_URI, VITE_API_ORIGIN and the Vite proxy target.
+
 ### Optional admin access
 
-The [admin dashboard](http://127.0.0.1:8027/admin/login) uses a Laravel user with the `admin` role. Customer sign-up uses Clerk. To create a new local admin, open a third terminal at the repository root.
+The [admin dashboard](http://127.0.0.1:8027/admin/login) uses a Laravel user with the `admin` role. Customer registration cannot create an administrator. To create a new local admin, open a third terminal at the repository root.
 
 ```powershell
 cd backend
@@ -217,5 +239,5 @@ Configure these in `backend/.env` and restart Laravel after changes.
 | API works directly but fails through Vite | The default Vite target is port 8027. If Laravel uses 8026, set `$env:LUMERA_LOCAL_API_URL = 'http://127.0.0.1:8026'` in the frontend PowerShell terminal **before** starting Vite. Match `APP_URL` and `SERVER_PORT` to Laravel. Existing VS Code workspaces may already set both port overrides. |
 | Composer reports an old PHP version | Run `where.exe php` and `php -v`. Put PHP 8.4.1+ first on PATH and reopen the terminal. |
 | Database driver missing or access denied | Check `php -m` for `pdo_mysql`, the running MySQL port and the account in `backend/.env`. Run `php artisan config:clear` and retry migrations. |
-| Missing Clerk key or sign-in fails | Check both keys belong to the same Clerk app. Restart Vite after changing `frontend/.env.local`. |
+| Google sign-in fails | Match the backend origin and callback port to Google Cloud. Use the same hostname throughout. Restart both servers after editing the environment files. |
 | Admin Vite manifest missing | Run `pnpm.cmd run build:admin` in `frontend/`, then open `/admin/login` on the Laravel port. |

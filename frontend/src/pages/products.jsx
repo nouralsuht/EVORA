@@ -1,7 +1,7 @@
 import { LoadingProgress } from "@/components/loading-progress";
 import { ExperienceReview } from "@/components/experience-review";
 import { useState } from "react";
-import { useUser } from "@clerk/react";
+import { useUser } from "@/customer";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Trash2, ScanText, Package, ShieldCheck, Search } from "lucide-react";
 import {

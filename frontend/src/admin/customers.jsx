@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { adminRequest, pagePath, pageSummary } from "./api.js";
+import { adminRequest, pagePath, pageSummary } from "../Api.js";
 import { CustomerMap } from "./customer-map.jsx";
 import { cssVariable, numberFormat, Pagination } from "./shared.jsx";
 import { Globe, ScanFace, UserRound } from "lucide-react";

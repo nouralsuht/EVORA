@@ -1,7 +1,7 @@
 import { LoadingProgress } from "@/components/loading-progress";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { useUser } from "@clerk/react";
+import { useUser } from "@/customer";
 import { useQueryClient } from "@tanstack/react-query";
 import { Sun, Moon, Sparkles, Bell, Package, RefreshCw } from "lucide-react";
 import {

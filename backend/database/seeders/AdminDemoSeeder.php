@@ -66,7 +66,7 @@ class AdminDemoSeeder extends Seeder
                 }
                 foreach ($feedback as $entry) {
                     DB::table('feedback_messages')->insert([
-                        ...$entry, 'clerk_user_id' => $user, 'status' => $statuses[$i % 3],
+                        ...$entry, 'user_id' => $user, 'status' => $statuses[$i % 3],
                         'created_at' => $date, 'updated_at' => $date,
                     ]);
                 }

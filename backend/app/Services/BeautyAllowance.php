@@ -2,6 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\BeautyPlan;
+use App\Models\BeautySetting;
+use App\Models\BeautyUsage;
+use App\Models\PremiumMembership;
+use App\Models\StripeSubscription;
+
 use App\Support\BeautyException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -15,17 +21,17 @@ class BeautyAllowance
 
     public function limit(): int
     {
-        return (int) (DB::table('beauty_settings')->where('key', self::LIMIT_SETTING)->value('value') ?? self::DEFAULT_LIMIT);
+        return (int) (BeautySetting::query()->where('key', self::LIMIT_SETTING)->value('value') ?? self::DEFAULT_LIMIT);
     }
 
     public function premiumLimit(): int
     {
-        return (int) (DB::table('beauty_settings')->where('key', self::PREMIUM_LIMIT_SETTING)->value('value') ?? 25);
+        return (int) (BeautySetting::query()->where('key', self::PREMIUM_LIMIT_SETTING)->value('value') ?? 25);
     }
 
     public function customPlans(): array
     {
-        return DB::table('beauty_plans')->orderBy('monthly_limit')->orderBy('name')->get()->map(fn ($plan) => [
+        return BeautyPlan::query()->orderBy('monthly_limit')->orderBy('name')->get()->map(fn ($plan) => [
             'code' => $plan->code,
             'name' => $plan->name,
             'monthlyLimit' => (int) $plan->monthly_limit,
@@ -34,11 +40,11 @@ class BeautyAllowance
 
     private function activePlan(?string $user): string
     {
-        if ($user !== null && DB::table('beauty_stripe_subscriptions')->where(['user_id' => $user, 'status' => 'active'])->exists()) {
+        if ($user !== null && StripeSubscription::query()->where(['user_id' => $user, 'status' => 'active'])->exists()) {
             return 'premium';
         }
 
-        return $user === null ? 'free' : (DB::table('beauty_premium_memberships')
+        return $user === null ? 'free' : (PremiumMembership::query()
             ->where('user_id', $user)
             ->where(fn ($query) => $query->whereNull('ends_on')->orWhere('ends_on', '>=', now('UTC')->toDateString()))
             ->value('plan') ?? 'free');
@@ -49,14 +55,14 @@ class BeautyAllowance
         return match ($plan) {
             'free' => $this->limit(),
             'premium' => $this->premiumLimit(),
-            default => (int) (DB::table('beauty_plans')->where('code', $plan)->value('monthly_limit') ?? $this->limit()),
+            default => (int) (BeautyPlan::query()->where('code', $plan)->value('monthly_limit') ?? $this->limit()),
         };
     }
 
     public function summary(?string $user): array
     {
         $period = now('UTC')->format('Y-m');
-        $used = $user ? (int) (DB::table('beauty_usage')->where(['user_id' => $user, 'period' => $period])->value('used') ?? 0) : 0;
+        $used = $user ? (int) (BeautyUsage::query()->where(['user_id' => $user, 'period' => $period])->value('used') ?? 0) : 0;
         $plan = $this->activePlan($user);
         $freeLimit = $this->limit();
         $premiumLimit = $this->premiumLimit();
@@ -75,16 +81,16 @@ class BeautyAllowance
         $reserved = false;
         try {
             DB::transaction(function () use ($where, $user, &$reserved) {
-                DB::table('beauty_usage')->insertOrIgnore([...$where, 'used' => 0]);
-                $row = DB::table('beauty_usage')->where($where)->lockForUpdate()->first();
+                BeautyUsage::query()->insertOrIgnore([...$where, 'used' => 0]);
+                $row = BeautyUsage::query()->where($where)->lockForUpdate()->first();
                 $limit = $this->planLimit($this->activePlan($user));
                 if ($row->used >= $limit) throw new BeautyException(429, 'You have used this month\'s AI allowance.', 'AI_LIMIT_REACHED');
-                DB::table('beauty_usage')->where($where)->increment('used');
+                BeautyUsage::query()->where($where)->increment('used');
                 $reserved = true;
             });
             return $task();
         } catch (\Throwable $e) {
-            if ($reserved) DB::table('beauty_usage')->where($where)->where('used', '>', 0)->decrement('used');
+            if ($reserved) BeautyUsage::query()->where($where)->where('used', '>', 0)->decrement('used');
             throw $e;
         } finally {
             $lock->release();

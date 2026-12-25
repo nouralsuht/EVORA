@@ -15,6 +15,10 @@ class TestDatabaseSafetyTest extends TestCase
             ['database' => 'hosted_application'],
             ['unix_socket' => '/tmp/other-mysql.sock'],
             ['username' => 'root'],
+            ...(PHP_OS_FAMILY === 'Windows' ? [
+                ['port' => '3306'],
+                ['host' => 'example.invalid'],
+            ] : []),
             ['url' => 'mysql://invalid:invalid@example.invalid/hosted_application'],
             ['read' => ['host' => 'example.invalid']],
             ['write' => ['host' => 'example.invalid']],
