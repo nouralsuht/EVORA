@@ -36,7 +36,7 @@ LUMERA is a full-stack beauty application that combines photo-based skincare ins
 | Authentication | Clerk for customer sign-in, Laravel Sanctum for admin API access |
 | Image processing | MediaPipe and Canvas for makeup, a configured vision model for AI analysis |
 
-The React app lives in `client/` and the Laravel app lives in `server/`.
+The customer and admin interfaces use React in `client/`. Laravel lives in `server/` and serves the admin entry page and APIs.
 
 ## Run locally
 
@@ -74,6 +74,8 @@ php artisan serve --host=127.0.0.1 --port=8026
 
 The API health endpoint is [http://127.0.0.1:8026/api/healthz](http://127.0.0.1:8026/api/healthz).
 
+For skin photo analysis, an optional `GEMINI_API_KEY` in `server/.env` takes priority over NVIDIA and OpenAI. The default `GEMINI_SKIN_MODEL` is `gemini-3.6-flash`. With this key configured, Google receives the submitted face image and questionnaire. A failed analysis is never forwarded to a second provider. Leave the key empty to use the usual provider. Label reading and routine generation keep their existing provider.
+
 ### 2. Start the React app
 
 Create `client/.env.local` and add the publishable key from the same Clerk project:
@@ -90,5 +92,9 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [http://localhost:5181](http://localhost:5181). Vite forwards requests under `/api` to Laravel on port 8026. Keep both local environment files out of Git.
+Open [http://localhost:5181](http://localhost:5181). To use the Laravel port shown above, set `$env:LUMERA_LOCAL_API_URL = 'http://127.0.0.1:8026'` before starting Vite. Keep both local environment files out of Git.
+
+### 3. Build and open the admin dashboard
+
+Run `pnpm build:admin` from `client/`, then open [http://127.0.0.1:8026/admin/login](http://127.0.0.1:8026/admin/login). Laravel serves the compiled React admin assets from `server/public/admin-assets/`. Rebuild the admin assets after editing that interface. The full `pnpm build` command also builds the admin assets.
 

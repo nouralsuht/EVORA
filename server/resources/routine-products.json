@@ -6,7 +6,11 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638497276893655071/avene-001014an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-cleanance-hydra-soothing-moisturizer-anti-acne-treatments-p-001014an?st=01",
     "category": "moisturizer",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 16.078,
+    "tags": [
+      "blemish"
+    ]
   },
   {
     "id": "000623AN_06",
@@ -15,7 +19,11 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638941393140633457/avene-000623an_06@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-skin-recovery-cream-d-e-f-i-calming-formula-p-000623an?st=06",
     "category": "moisturizer",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 20.731,
+    "tags": [
+      "sensitive"
+    ]
   },
   {
     "id": "000606AN_01",
@@ -24,7 +32,8 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638955193614793008/avene-000606an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-hydrance-light-hydrating-cream-normal-to-combination-sensitive-skin-p-000606an?st=01",
     "category": "moisturizer",
-    "skin": "oily"
+    "skin": "oily",
+    "priceJod": 21.157
   },
   {
     "id": "016051AN_06",
@@ -33,7 +42,11 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638233394824569361/avene-016051an_06@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-tolerance-hydra-10-hydrating-fluid-p-016051an?st=06",
     "category": "moisturizer",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 21.109,
+    "tags": [
+      "sensitive"
+    ]
   },
   {
     "id": "010714AN_01",
@@ -42,7 +55,8 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638890386829468229/avene-010714an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-hydrance-hydrating-aqua-cream-gel-p-010714an?st=01",
     "category": "moisturizer",
-    "skin": "oily"
+    "skin": "oily",
+    "priceJod": 22.091
   },
   {
     "id": "016050AN_06",
@@ -51,7 +65,11 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638233394823944492/avene-016050an_06@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-tolerance-hydra-10-hydrating-cream-p-016050an?st=06",
     "category": "moisturizer",
-    "skin": "dry"
+    "skin": "dry",
+    "priceJod": 19.049,
+    "tags": [
+      "sensitive"
+    ]
   },
   {
     "id": "014167AN_01",
@@ -60,7 +78,8 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638856682859870367/avene-014167an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-intense-protect-ultra-water-resistant-fluid-spf50-p-014167an?st=01",
     "category": "sunscreen",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 22.553
   },
   {
     "id": "000601AN_01",
@@ -69,7 +88,11 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638755785298297943/avene-000601an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-gentle-milk-cleanser-dry-skins-p-000601an?st=01",
     "category": "cleanser",
-    "skin": "dry"
+    "skin": "dry",
+    "priceJod": 16.276,
+    "tags": [
+      "dryness"
+    ]
   },
   {
     "id": "016314AN_01",
@@ -78,7 +101,11 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-639033077826667706/avene-016314an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-cleanance-aqua-gel-p-016314an?st=01",
     "category": "moisturizer",
-    "skin": "oily"
+    "skin": "oily",
+    "priceJod": 18.152,
+    "tags": [
+      "shine"
+    ]
   },
   {
     "id": "008413AN_01",
@@ -87,7 +114,8 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638500864695909297/avene-008413an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-les-essentiels-sensible-eyes-intense-make-up-remover-p-008413an?st=01",
     "category": "remover",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 13.313
   },
   {
     "id": "000602AN_01",
@@ -96,7 +124,8 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638614946700324064/avene-000602an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-gentle-toner-dry-skins-p-000602an?st=01",
     "category": "toner",
-    "skin": "dry"
+    "skin": "dry",
+    "priceJod": 15.646
   },
   {
     "id": "001428AN_01",
@@ -105,7 +134,11 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638497260139312215/avene-001428an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-very-high-protection-emulsion-fragrance-free-spf50-p-001428an?st=01",
     "category": "sunscreen",
-    "skin": "oily"
+    "skin": "oily",
+    "priceJod": 22.842,
+    "tags": [
+      "shine"
+    ]
   },
   {
     "id": "010209AN_01",
@@ -114,7 +147,11 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638500825515424243/avene-010209an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-les-essentiels-nourishing-revitalizing-cream-rich-p-010209an?st=01",
     "category": "moisturizer",
-    "skin": "dry"
+    "skin": "dry",
+    "priceJod": 22.968,
+    "tags": [
+      "dryness"
+    ]
   },
   {
     "id": "000622AN_03",
@@ -123,7 +160,11 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-639184340913936824/avene-000622an_03@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-extremely-gentle-cleanser-lotion-p-000622an?st=03",
     "category": "cleanser",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 16.31,
+    "tags": [
+      "sensitive"
+    ]
   },
   {
     "id": "000603AN_01",
@@ -132,7 +173,11 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638270840206849628/avene-000603an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-hydrance-optimale-rich-hydrating-cream-dry-skin-p-000603an?st=01",
     "category": "moisturizer",
-    "skin": "dry"
+    "skin": "dry",
+    "priceJod": 21.412,
+    "tags": [
+      "dryness"
+    ]
   },
   {
     "id": "008412AN_01",
@@ -150,7 +195,10 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638502384230789971/avene-000600an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-matifying-cleansing-foam-p-000600an?st=01",
     "category": "cleanser",
-    "skin": "oily"
+    "skin": "oily",
+    "tags": [
+      "shine"
+    ]
   },
   {
     "id": "001431AN_01",
@@ -159,7 +207,11 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638500908002771985/avene-001431an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-very-high-protection-mineral-cream-intolerant-skin-spf50-p-001431an?st=01",
     "category": "sunscreen",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 17.131,
+    "tags": [
+      "sensitive"
+    ]
   },
   {
     "id": "000910AN_01",
@@ -168,7 +220,11 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638497460924424258/avene-000910an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-cold-cream-cream-very-dry-sensitive-skin-p-000910an?st=01",
     "category": "moisturizer",
-    "skin": "dry"
+    "skin": "dry",
+    "priceJod": 16.094,
+    "tags": [
+      "dryness"
+    ]
   },
   {
     "id": "017510AN_01",
@@ -177,7 +233,8 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-639161000719116413/avene-017510an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-haute-protection-ultra-fluid-sunscreen-p-017510an?st=01",
     "category": "sunscreen",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 22.64
   },
   {
     "id": "000837AN_01",
@@ -186,7 +243,11 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638234736967774529/avene-000837an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-cleanance-cleansing-gel-oily-blemish-prone-skin-p-000837an?st=01",
     "category": "cleanser",
-    "skin": "oily"
+    "skin": "oily",
+    "priceJod": 13.356,
+    "tags": [
+      "blemish"
+    ]
   },
   {
     "id": "001429AN_01",
@@ -195,7 +256,8 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638233394776709243/avene-001429an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-sun-protection-sensitive-skin-reflexe-solaire-spf-50-p-001429an?st=01",
     "category": "sunscreen",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 11.242
   },
   {
     "id": "017459AN_01",
@@ -204,7 +266,11 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638500736147541288/avene-017459an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-hydrance-boost-concentrated-hydrating-serum-p-017459an?st=01",
     "category": "serum",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 26.734,
+    "tags": [
+      "dryness"
+    ]
   },
   {
     "id": "001427AN_01",
@@ -213,7 +279,8 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638233394775459525/avene-001427an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-very-high-protection-cream-fragrance-free-spf50-p-001427an?st=01",
     "category": "sunscreen",
-    "skin": "dry"
+    "skin": "dry",
+    "priceJod": 22.153
   },
   {
     "id": "001434AN_04",
@@ -231,7 +298,8 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638500745950269852/avene-016052an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-cicalfate-purifying-cleansing-gel-p-016052an?st=01",
     "category": "cleanser",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 12.628
   },
   {
     "id": "000617AN_01",
@@ -240,7 +308,8 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-639045855363265306/avene-000617an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-soothing-eye-contour-cream-p-000617an?st=01",
     "category": "eye",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 18.173
   },
   {
     "id": "000624AN_04",
@@ -249,7 +318,11 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638495547036134399/avene-000624an_04@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-rich-skin-recovery-cream-defi-p-000624an?st=04",
     "category": "moisturizer",
-    "skin": "dry"
+    "skin": "dry",
+    "priceJod": 22.435,
+    "tags": [
+      "sensitive"
+    ]
   },
   {
     "id": "006300AN_01",
@@ -258,7 +331,11 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638500883073413955/avene-006300an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-sun-mineral-fluid-intolerant-skins-spf50-p-006300an?st=01",
     "category": "sunscreen",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 19.06,
+    "tags": [
+      "sensitive"
+    ]
   },
   {
     "id": "010207AN_01",
@@ -267,7 +344,11 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638500829754689762/avene-010207an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-les-essentiels-nourishing-revitalizing-cream-p-010207an?st=01",
     "category": "moisturizer",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 22.049,
+    "tags": [
+      "dryness"
+    ]
   },
   {
     "id": "001336AN_01",
@@ -276,7 +357,8 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638500915024486747/avene-001336an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-very-high-protection-emulsion-spf50-p-001336an?st=01",
     "category": "sunscreen",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 22.566
   },
   {
     "id": "000608AN_01",
@@ -285,7 +367,8 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638901587465099410/avene-000608an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-hydrance-hydrating-cream-spf30-p-000608an?st=01",
     "category": "sunscreen",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 20.548
   },
   {
     "id": "000616AN_01",
@@ -294,7 +377,8 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638500687637117983/avene-000616an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-gentle-eye-make-up-remover-p-000616an?st=01",
     "category": "remover",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 11.209
   },
   {
     "id": "000908AN_01",
@@ -303,7 +387,8 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638234741112689492/avene-000908an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-cold-cream-lip-balm-p-000908an?st=01",
     "category": "lip",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 7.078
   },
   {
     "id": "016875AN_02",
@@ -312,7 +397,8 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638737431416216941/avene-016875an_02@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-les-essentiels-micellar-water-p-016875an?st=02",
     "category": "cleanser",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 16.979
   },
   {
     "id": "001330AN_01",
@@ -321,7 +407,8 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638500921774080886/avene-001330an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-very-high-protection-cream-spf50-p-001330an?st=01",
     "category": "sunscreen",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 22.842
   },
   {
     "id": "007463AN_02",
@@ -348,7 +435,11 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638466072654692412/avene-001015an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-cleanance-hydra-soothing-cleansing-cream-acne-prone-skin-p-001015an?st=01",
     "category": "cleanser",
-    "skin": "neutral"
+    "skin": "neutral",
+    "priceJod": 14.588,
+    "tags": [
+      "blemish"
+    ]
   },
   {
     "id": "001116AN_01",
@@ -357,6 +448,7 @@
     "imageUrl": "https://static.sweetcare.com/img/prd/160/v-638234749191919142/avene-001116an_01@2x.webp",
     "sourceUrl": "https://www.sweetcare.com/jo/avene-cleanance-micellar-water-oily-skin-p-001116an?st=01",
     "category": "cleanser",
-    "skin": "oily"
+    "skin": "oily",
+    "priceJod": 17.339
   }
 ]

@@ -1,0 +1,524 @@
+[
+  {
+    "id": "rc-28770",
+    "name": "(Sensitive) Liquid Face Wash 200ML",
+    "brand": "Sebamed",
+    "imageUrl": "https://rc.smartway.co/api/product/28770/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/28770",
+    "priceJod": 5.98,
+    "category": "cleanser",
+    "skin": "neutral",
+    "tags": [
+      "sensitive"
+    ]
+  },
+  {
+    "id": "rc-33386",
+    "name": "Gentle Cleansing Bar 127 GM",
+    "brand": "Cetaphil",
+    "imageUrl": "https://rc.smartway.co/api/product/33386/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/33386",
+    "priceJod": 4.95,
+    "category": "cleanser",
+    "skin": "neutral",
+    "tags": [
+      "sensitive"
+    ]
+  },
+  {
+    "id": "rc-28772",
+    "name": "(Oily & Combination) Face Wash 150ML",
+    "brand": "Sebamed",
+    "imageUrl": "https://rc.smartway.co/api/product/28772/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/28772",
+    "priceJod": 7.9,
+    "category": "cleanser",
+    "skin": "oily",
+    "tags": [
+      "shine"
+    ]
+  },
+  {
+    "id": "rc-28792",
+    "name": "Clear Face Cleansing Foam 150ML",
+    "brand": "Sebamed",
+    "imageUrl": "https://rc.smartway.co/api/product/28792/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/28792",
+    "priceJod": 8.9,
+    "category": "cleanser",
+    "skin": "oily",
+    "tags": [
+      "blemish"
+    ]
+  },
+  {
+    "id": "rc-33380",
+    "name": "Oily Skin Cleanser 125 ML",
+    "brand": "Cetaphil",
+    "imageUrl": "https://rc.smartway.co/api/product/33380/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/33380",
+    "priceJod": 8.7,
+    "category": "cleanser",
+    "skin": "oily",
+    "tags": [
+      "shine"
+    ]
+  },
+  {
+    "id": "rc-33389",
+    "name": "Pro Acne Prone Skin Foam Wash 235 ML",
+    "brand": "Cetaphil",
+    "imageUrl": "https://rc.smartway.co/api/product/33389/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/33389",
+    "priceJod": 14.9,
+    "category": "cleanser",
+    "skin": "oily",
+    "tags": [
+      "blemish"
+    ]
+  },
+  {
+    "id": "rc-32323",
+    "name": "Foam Cleanser 8OZ EN FR",
+    "brand": "CeraVe",
+    "imageUrl": "https://rc.smartway.co/api/product/32323/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/32323",
+    "priceJod": 11,
+    "category": "cleanser",
+    "skin": "oily",
+    "tags": [
+      "shine"
+    ]
+  },
+  {
+    "id": "rc-31901",
+    "name": "Hydrating Cleanser 8OZ",
+    "brand": "CeraVe",
+    "imageUrl": "https://rc.smartway.co/api/product/31901/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/31901",
+    "priceJod": 11,
+    "category": "cleanser",
+    "skin": "dry",
+    "tags": [
+      "dryness"
+    ]
+  },
+  {
+    "id": "rc-33385",
+    "name": "Gentle Skin Cleanser 236 ML",
+    "brand": "Cetaphil",
+    "imageUrl": "https://rc.smartway.co/api/product/33385/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/33385",
+    "priceJod": 13.5,
+    "category": "cleanser",
+    "skin": "dry",
+    "tags": [
+      "sensitive"
+    ]
+  },
+  {
+    "id": "rc-26695",
+    "name": "Sensibio Cleansing Foaming Gel Moussant 200ML",
+    "brand": "Bioderma",
+    "imageUrl": "https://rc.smartway.co/api/product/26695/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/26695",
+    "priceJod": 20,
+    "category": "cleanser",
+    "skin": "neutral",
+    "tags": [
+      "sensitive"
+    ]
+  },
+  {
+    "id": "rc-29086",
+    "name": "Dermo Purifyer Cleansing Gel 200ML",
+    "brand": "Eucerin",
+    "imageUrl": "https://rc.smartway.co/api/product/29086/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/29086",
+    "priceJod": 16.55,
+    "category": "cleanser",
+    "skin": "oily",
+    "tags": [
+      "blemish"
+    ]
+  },
+  {
+    "id": "rc-29518",
+    "name": "Cleanance Gel Tube 200ML",
+    "brand": "AVÈNE",
+    "imageUrl": "https://rc.smartway.co/api/product/29518/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/29518",
+    "priceJod": 16.55,
+    "category": "cleanser",
+    "skin": "oily",
+    "tags": [
+      "blemish"
+    ]
+  },
+  {
+    "id": "rc-45322",
+    "name": "SkinActive Hyaluron Fresh & Plump Cream",
+    "brand": "Garnier",
+    "imageUrl": "https://rc.smartway.co/api/product/45322/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/45322",
+    "priceJod": 7.1,
+    "category": "moisturizer",
+    "skin": "neutral",
+    "tags": [
+      "dryness"
+    ]
+  },
+  {
+    "id": "rc-33387",
+    "name": "Moist Lotion With Cap 118 ML",
+    "brand": "Cetaphil",
+    "imageUrl": "https://rc.smartway.co/api/product/33387/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/33387",
+    "priceJod": 8.7,
+    "category": "moisturizer",
+    "skin": "neutral",
+    "tags": [
+      "sensitive"
+    ]
+  },
+  {
+    "id": "rc-28778",
+    "name": "(Sensitive) Moisturizing Cream 75ML",
+    "brand": "Sebamed",
+    "imageUrl": "https://rc.smartway.co/api/product/28778/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/28778",
+    "priceJod": 11.9,
+    "category": "moisturizer",
+    "skin": "neutral",
+    "tags": [
+      "sensitive"
+    ]
+  },
+  {
+    "id": "rc-33382",
+    "name": "Moisturizing Cream 100 GM",
+    "brand": "Cetaphil",
+    "imageUrl": "https://rc.smartway.co/api/product/33382/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/33382",
+    "priceJod": 12.5,
+    "category": "moisturizer",
+    "skin": "dry",
+    "tags": [
+      "dryness"
+    ]
+  },
+  {
+    "id": "rc-31908",
+    "name": "Cream Moisturizing Cream 12OZ",
+    "brand": "CeraVe",
+    "imageUrl": "https://rc.smartway.co/api/product/31908/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/31908",
+    "priceJod": 17,
+    "category": "moisturizer",
+    "skin": "dry",
+    "tags": [
+      "dryness"
+    ]
+  },
+  {
+    "id": "rc-35406",
+    "name": "Oil Control Moisturizing Gel-Cream 52ml",
+    "brand": "CeraVe",
+    "imageUrl": "https://rc.smartway.co/api/product/35406/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/35406",
+    "priceJod": 16,
+    "category": "moisturizer",
+    "skin": "oily",
+    "tags": [
+      "shine"
+    ]
+  },
+  {
+    "id": "rc-49331",
+    "name": "Effaclar Supramolecular Oil & Pores Correct Mattifying Moisturizer 40ml",
+    "brand": "La Roche-Posay",
+    "imageUrl": "https://rc.smartway.co/api/product/49331/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/49331",
+    "priceJod": 17.5,
+    "category": "moisturizer",
+    "skin": "oily",
+    "tags": [
+      "pores",
+      "shine"
+    ]
+  },
+  {
+    "id": "rc-35506",
+    "name": "Cleanance Hydra Cream 40ML",
+    "brand": "AVÈNE",
+    "imageUrl": "https://rc.smartway.co/api/product/35506/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/35506",
+    "priceJod": 20.95,
+    "category": "moisturizer",
+    "skin": "oily",
+    "tags": [
+      "blemish",
+      "dryness"
+    ]
+  },
+  {
+    "id": "rc-28889",
+    "name": "Sebium Hydra Moisturizing Cream 40ML",
+    "brand": "Bioderma",
+    "imageUrl": "https://rc.smartway.co/api/product/28889/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/28889",
+    "priceJod": 21,
+    "category": "moisturizer",
+    "skin": "oily",
+    "tags": [
+      "blemish",
+      "dryness"
+    ]
+  },
+  {
+    "id": "rc-28473",
+    "name": "Hydrance Light 40ML",
+    "brand": "AVÈNE",
+    "imageUrl": "https://rc.smartway.co/api/product/28473/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/28473",
+    "priceJod": 22.95,
+    "category": "moisturizer",
+    "skin": "combination",
+    "tags": [
+      "shine"
+    ]
+  },
+  {
+    "id": "rc-38137",
+    "name": "Hydraphase HA Rich Face Moisturiser 40ml",
+    "brand": "La Roche-Posay",
+    "imageUrl": "https://rc.smartway.co/api/product/38137/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/38137",
+    "priceJod": 23.25,
+    "category": "moisturizer",
+    "skin": "dry",
+    "tags": [
+      "dryness"
+    ]
+  },
+  {
+    "id": "rc-33400",
+    "name": "Tolerance Recovery Cream 40ML",
+    "brand": "AVÈNE",
+    "imageUrl": "https://rc.smartway.co/api/product/33400/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/33400",
+    "priceJod": 23.95,
+    "category": "moisturizer",
+    "skin": "neutral",
+    "tags": [
+      "sensitive"
+    ]
+  },
+  {
+    "id": "rc-37895",
+    "name": "Skinactive Super UV Cooling Gel SPF 50 60 ml",
+    "brand": "Garnier",
+    "imageUrl": "https://rc.smartway.co/api/product/37895/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/37895",
+    "priceJod": 8.6,
+    "category": "sunscreen",
+    "skin": "neutral",
+    "tags": []
+  },
+  {
+    "id": "rc-38131",
+    "name": "SA Smoothing Cream for Dry, Rough, Bumpy Skin 10% Urea, 340grams",
+    "brand": "CeraVe",
+    "imageUrl": "https://rc.smartway.co/api/product/38131/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/38131",
+    "priceJod": 26,
+    "category": "sunscreen",
+    "skin": "oily",
+    "tags": [
+      "shine"
+    ]
+  },
+  {
+    "id": "rc-38132",
+    "name": "Invisible Hydrating Fluid Sunscreen SPF50 Normal to Dry Skin 50ml",
+    "brand": "CeraVe",
+    "imageUrl": "https://rc.smartway.co/api/product/38132/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/38132",
+    "priceJod": 20,
+    "category": "sunscreen",
+    "skin": "dry",
+    "tags": [
+      "dryness"
+    ]
+  },
+  {
+    "id": "rc-28486",
+    "name": "Sun Gel-Cream Oil Control SPF+50",
+    "brand": "Eucerin",
+    "imageUrl": "https://rc.smartway.co/api/product/28486/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/28486",
+    "priceJod": 21.95,
+    "category": "sunscreen",
+    "skin": "oily",
+    "tags": [
+      "shine"
+    ]
+  },
+  {
+    "id": "rc-26631",
+    "name": "Bariesun Moisturizing Cream SPF+50",
+    "brand": "Uriage",
+    "imageUrl": "https://rc.smartway.co/api/product/26631/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/26631",
+    "priceJod": 19.95,
+    "category": "sunscreen",
+    "skin": "dry",
+    "tags": [
+      "dryness"
+    ]
+  },
+  {
+    "id": "rc-37804",
+    "name": "Anthelios UV Air Fluid SPF50+ 50ml Invisible",
+    "brand": "La Roche-Posay",
+    "imageUrl": "https://rc.smartway.co/api/product/37804/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/37804",
+    "priceJod": 23,
+    "category": "sunscreen",
+    "skin": "neutral",
+    "tags": []
+  },
+  {
+    "id": "rc-30543",
+    "name": "Anth UVMUNE Tinted Fluid SPF50 50ML",
+    "brand": "La Roche-Posay",
+    "imageUrl": "https://rc.smartway.co/api/product/30543/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/30543",
+    "priceJod": 24,
+    "category": "sunscreen",
+    "skin": "neutral",
+    "tags": [
+      "marks"
+    ]
+  },
+  {
+    "id": "rc-37669",
+    "name": "Photo Xdefense Ultrafluid SPF50+ T01 40ML",
+    "brand": "Bioderma",
+    "imageUrl": "https://rc.smartway.co/api/product/37669/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/37669",
+    "priceJod": 28,
+    "category": "sunscreen",
+    "skin": "neutral",
+    "tags": [
+      "marks"
+    ]
+  },
+  {
+    "id": "rc-25108",
+    "name": "Lip Balm 4G -Flavour Free",
+    "brand": "Beesline",
+    "imageUrl": "https://rc.smartway.co/api/product/25108/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/25108",
+    "priceJod": 3.75,
+    "category": "lip",
+    "skin": "neutral",
+    "tags": []
+  },
+  {
+    "id": "rc-30054",
+    "name": "Cicaplast Lips 7.5ML",
+    "brand": "La Roche-Posay",
+    "imageUrl": "https://rc.smartway.co/api/product/30054/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/30054",
+    "priceJod": 9.6,
+    "category": "lip",
+    "skin": "neutral",
+    "tags": []
+  },
+  {
+    "id": "rc-28500",
+    "name": "Xemose Stick Levres Lip Balm 4G",
+    "brand": "Uriage",
+    "imageUrl": "https://rc.smartway.co/api/product/28500/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/28500",
+    "priceJod": 8.25,
+    "category": "lip",
+    "skin": "neutral",
+    "tags": []
+  },
+  {
+    "id": "rc-46720",
+    "name": "Micellar Water Pink Pump 300ml",
+    "brand": "Garnier",
+    "imageUrl": "https://rc.smartway.co/api/product/46720/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/46720",
+    "priceJod": 4.5,
+    "category": "remover",
+    "skin": "neutral",
+    "tags": []
+  },
+  {
+    "id": "rc-27052",
+    "name": "Sensibio H2O Cleansing Micellar 100ML",
+    "brand": "Bioderma",
+    "imageUrl": "https://rc.smartway.co/api/product/27052/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/27052",
+    "priceJod": 8,
+    "category": "remover",
+    "skin": "neutral",
+    "tags": [
+      "sensitive"
+    ]
+  },
+  {
+    "id": "rc-33868",
+    "name": "Micellar Water Sensitive & Eyes 200ML",
+    "brand": "AVÈNE",
+    "imageUrl": "https://rc.smartway.co/api/product/33868/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/33868",
+    "priceJod": 11.55,
+    "category": "remover",
+    "skin": "neutral",
+    "tags": [
+      "sensitive"
+    ]
+  },
+  {
+    "id": "rc-31903",
+    "name": "Eye Repair Cream",
+    "brand": "CeraVe",
+    "imageUrl": "https://rc.smartway.co/api/product/31903/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/31903",
+    "priceJod": 14,
+    "category": "eye",
+    "skin": "neutral",
+    "tags": []
+  },
+  {
+    "id": "rc-26694",
+    "name": "Sensibio Eye Contour Gel+ 15ML",
+    "brand": "Bioderma",
+    "imageUrl": "https://rc.smartway.co/api/product/26694/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/26694",
+    "priceJod": 22,
+    "category": "eye",
+    "skin": "neutral",
+    "tags": [
+      "sensitive"
+    ]
+  },
+  {
+    "id": "rc-29081",
+    "name": "Hyaluron Filler (Ultra Light) Booster 30ML",
+    "brand": "Eucerin",
+    "imageUrl": "https://rc.smartway.co/api/product/29081/image",
+    "sourceUrl": "https://www.realcosmetics.jo/en/Product/29081",
+    "priceJod": 32.95,
+    "category": "serum",
+    "skin": "neutral",
+    "tags": [
+      "dryness"
+    ]
+  }
+]

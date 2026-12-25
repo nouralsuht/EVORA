@@ -1,19 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useUser } from "@clerk/react";
 import { ArrowUpRight, BookOpen, CloudOff, PackageSearch, RefreshCw, ShieldAlert, ShoppingBag } from "lucide-react";
 import {
+  customFetch,
+  getListBeautyProductsQueryKey,
+  useListBeautyProducts,
+  type BeautyProduct,
   useGetBeautyRecommendations,
   getGetBeautyRecommendationsQueryKey,
   type CatalogGroup,
+  type CatalogRecommendations as Recommendations,
   type CatalogProduct,
 } from "@workspace/api-client-react";
 import { Skel, ErrorCard } from "@/components/brand";
 import { useI18n } from "@/lib/i18n";
-import { apiErrorMessage } from "@/lib/api-helpers";
+import { apiErrorMessage, invalidateBeauty } from "@/lib/api-helpers";
 
 function safeHttpUrl(u: string | null | undefined): string | null {
   if (!u) return null;
+  if (u.startsWith("/api/catalog-images/")) return u;
   try {
     const url = new URL(u);
     return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
@@ -36,6 +43,40 @@ function ProductThumb({ product }: { product: CatalogProduct }) {
   return <img src={src} alt={product.name} loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="h-full w-full object-contain mix-blend-multiply" />;
 }
 
+function ShelfButton({ product }: { product: CatalogProduct }) {
+  const { tr, lang } = useI18n();
+  const qc = useQueryClient();
+  const key = getListBeautyProductsQueryKey();
+  const list = useListBeautyProducts({ query: { queryKey: key, staleTime: 30000 } });
+  const saved = list.data?.some(p => p.catalogId === product.id || (p.name === product.name && p.brand === product.brand));
+  const save = useMutation({
+    mutationFn: () => customFetch<BeautyProduct>(
+      `/api/beauty/products/catalog/${encodeURIComponent(product.id)}?lang=${lang}`, { method: "POST" }
+    ),
+    onSuccess: item => {
+      qc.setQueryData<BeautyProduct[]>(key, old => [item, ...(old ?? []).filter(p => p.id !== item.id)]);
+      invalidateBeauty(qc, ["products", "summary"]);
+    },
+  });
+  return (
+    <div className="mt-3" aria-live="polite">
+      {saved ? (
+        <Link href="/products" className="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-2 text-xs font-medium text-primary">
+          <ShoppingBag className="h-3.5 w-3.5" />{tr("Saved · View My Shelf", "تم الحفظ · عرض رفّي")}
+        </Link>
+      ) : (
+        <button type="button" disabled={save.isPending || list.isLoading} onClick={() => save.mutate()}
+          data-testid={`save-catalog-${product.id}`}
+          className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60">
+          <ShoppingBag className="h-3.5 w-3.5" />
+          {save.isPending ? tr("Saving…", "جارٍ الحفظ…") : tr("Save to My Shelf", "حفظ في رفّي")}
+        </button>
+      )}
+      {!saved && save.error && <p role="alert" className="mt-2 text-xs text-destructive">{apiErrorMessage(save.error, tr)}</p>}
+    </div>
+  );
+}
+
 function ProductCard({ product, idx }: { product: CatalogProduct; idx: string }) {
   const { tr } = useI18n();
   const href = safeHttpUrl(product.sourceUrl);
@@ -46,13 +87,15 @@ function ProductCard({ product, idx }: { product: CatalogProduct; idx: string })
       <div className="min-w-0 flex-1">
         {product.brand && <p className="truncate text-[11px] uppercase tracking-[.14em] text-[var(--rose)]">{product.brand}</p>}
         <h4 dir="auto" className="line-clamp-2 text-sm font-medium text-primary" data-testid={`text-catalog-product-${idx}`}>{product.name}</h4>
+        {product.priceJod != null && <p className="mt-2 text-sm font-semibold tabular-nums text-primary">{product.priceJod.toFixed(3)} {tr("JOD", "د.أ")}</p>}
         {product.description && <p className="mt-1 text-xs text-muted-foreground">{product.description}</p>}
         {product.instructions && <p className="mt-2 text-xs leading-relaxed text-muted-foreground"><span className="font-semibold text-primary">{tr("How to use", "طريقة الاستخدام")}</span><br />{product.instructions}</p>}
         {href && (
           <a href={href} target="_blank" rel="noopener noreferrer nofollow" data-testid={`link-catalog-product-${idx}`} className="mt-2 inline-flex items-center gap-1 text-xs text-primary underline underline-offset-4">
-            {tr("View catalog entry", "عرض صفحة الدليل")}<ArrowUpRight className="h-3 w-3 rtl:-scale-x-100" />
+            {tr("Check price", "تحققي من السعر")} · {new URL(href, window.location.origin).hostname.replace(/^www\./, "")}<ArrowUpRight className="h-3 w-3 rtl:-scale-x-100" />
           </a>
         )}
+        <ShelfButton product={product} />
       </div>
     </article>
   );
@@ -93,7 +136,9 @@ function Group({ g, gi, onRetry, compact }: { g: CatalogGroup; gi: number; onRet
         )}
         {(g.status === "empty" || (g.status === "available" && products.length === 0)) && (
           <p className="flex items-center gap-2 rounded-xl border border-dashed p-3 text-xs text-muted-foreground" data-testid={`status-catalog-empty-${gi}`}>
-            <PackageSearch className="h-4 w-4 shrink-0" />{tr("No matching catalog entries for this category yet. Use the shopping tip above to compare labels yourself.", "لا توجد إدخالات مطابقة في الدليل لهذه الفئة حاليًا. استعيني بنصيحة التسوق لمقارنة الملصقات بنفسك.")}
+            <PackageSearch className="h-4 w-4 shrink-0" />{g.overBudget
+              ? tr("This category didn’t fit the remaining budget.", "الميزانية المتبقية لا تكفي لهذه الفئة.")
+              : tr("No matching priced products for this category.", "لا تتوفر منتجات مطابقة بسعر معروف لهذه الفئة.")}
           </p>
         )}
         {g.status === "unavailable" && (
@@ -117,15 +162,24 @@ export function CatalogRecommendations({ routineId, compact, period }: { routine
   const { tr } = useI18n();
   const { isSignedIn } = useUser();
   const enabled = !!isSignedIn && !!routineId;
+  const [draft, setDraft] = useState("");
+  const [preview, setPreview] = useState("");
   const q = useGetBeautyRecommendations({
     query: {
       enabled,
-      queryKey: [...getGetBeautyRecommendationsQueryKey(), routineId] as unknown as ReturnType<typeof getGetBeautyRecommendationsQueryKey>,
-      staleTime: 5 * 60 * 1000,
+      queryKey: [...getGetBeautyRecommendationsQueryKey(), routineId, preview] as unknown as ReturnType<typeof getGetBeautyRecommendationsQueryKey>,
+      queryFn: ({ signal }) => customFetch<Recommendations>(
+        "/api/beauty/recommendations" + (preview ? "?budget=" + encodeURIComponent(preview) : ""), { signal }
+      ),
+      staleTime: 0,
+      refetchOnWindowFocus: true,
       retry: 1,
     },
   });
   const matches = !!q.data && q.data.routineId === routineId;
+  const budget = q.data?.budgetJod;
+  const total = q.data?.groups.reduce((sum, group) => sum + (group.products[0]?.priceJod ?? 0), 0) ?? 0;
+  const partial = q.data?.groups.some(group => !group.products.length);
   const mismatch = !!q.data && !matches;
   const refetched = useRef<number | null>(null);
   const refetchRef = useRef(q.refetch);
@@ -146,6 +200,31 @@ export function CatalogRecommendations({ routineId, compact, period }: { routine
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-xl text-primary">{tr("Products for your routine", "منتجات لروتينك")}</h2>
+          {!compact && <form className="mt-3 flex flex-wrap items-center gap-2 text-sm" onSubmit={e => {
+            e.preventDefault();
+            setPreview(draft.trim());
+          }}>
+            <label className="flex items-center gap-2">{tr("Try a budget (JOD)", "جرّبي ميزانية بالدينار")}
+              <input className="w-24 rounded-xl border bg-card px-3 py-2" inputMode="decimal"
+                pattern="[0-9٠-٩]{1,6}([.,٫][0-9٠-٩]{1,3})?" placeholder={String(budget ?? 30)}
+                value={draft} onChange={e => setDraft(e.target.value)} />
+            </label>
+            <button type="submit" className="rounded-full bg-primary px-4 py-2 text-primary-foreground">{tr("Apply", "تطبيق")}</button>
+            {preview && <button type="button" className="underline" onClick={() => { setPreview(""); setDraft(""); }}>{tr("Reset", "إعادة ضبط")}</button>}
+            <span className="text-xs text-muted-foreground">{tr("Preview only · No AI action", "معاينة فقط · لا تستهلك رصيدًا")}</span>
+          </form>}
+          {matches && !!q.data?.groups.length && (
+            <div className="mt-3 rounded-2xl bg-secondary/60 px-4 py-3 text-sm">
+              <p className="font-semibold tabular-nums text-primary">
+                {partial ? tr("Partial estimate", "مجموع جزئي") : tr("Estimated total", "المجموع التقديري")} · {total.toFixed(3)}
+                {budget != null && ` ${tr("of", "من")} ${budget.toFixed(3)}`} {tr("JOD", "د.أ")}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                {tr("First picks across morning and evening, shared products counted once. Alternatives are individual swaps. Shipping excluded.", "أول اقتراح لكل فئة صباحًا ومساءً، مع احتساب المنتج المشترك مرة واحدة. البدائل للاستبدال الفردي. الشحن غير مشمول.")}
+                {budget == null && <Link className="ms-1 underline" href="/skin">{tr("Set a numeric budget in your profile", "حددي ميزانية رقمية في ملف البشرة")}</Link>}
+              </p>
+            </div>
+          )}
         </div>
         {compact && <Link href="/routine" className="text-sm text-primary underline-offset-4 hover:underline" data-testid="link-catalog-all">{tr("See all", "عرض الكل")}</Link>}
       </div>
@@ -180,7 +259,7 @@ export function CatalogRecommendations({ routineId, compact, period }: { routine
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--champagne)]" />
           <span>{tr("Suitability is not guaranteed and catalog ingredient lists may be incomplete. Always read the exact label, patch test before use, and ask a pharmacist or dermatologist if you are pregnant, on prescriptions or have a skin condition.", "لا نضمن الملاءمة وقد تكون قوائم المكونات في الدليل ناقصة. اقرئي الملصق الفعلي دائمًا، وأجري اختبار حساسية قبل الاستخدام، واستشيري صيدلانيًا أو طبيب جلدية إن كنتِ حاملًا أو تستخدمين أدوية أو لديك حالة جلدية.")}</span>
         </p>
-        <p className="text-xs text-muted-foreground">{tr("Product names and images from SweetCare.", "أسماء المنتجات وصورها من SweetCare.")}</p>
+        <p className="text-xs text-muted-foreground">{tr("Catalog prices are estimates. Check prices and availability with the store.", "أسعار الكتالوج تقديرية. تحققي من السعر والتوفر لدى المتجر.")}</p>
       </div>
     </section>
   );

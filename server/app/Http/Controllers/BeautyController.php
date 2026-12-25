@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\{BeautyAi, BeautyAllowance, BeautyStore, ClerkIdentity};
+use App\Services\{BeautyAi, BeautyAllowance, BeautyStore, ClerkIdentity, RoutineCatalog, SkinReading};
 use App\Support\{BeautyException, Contract};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +19,7 @@ class BeautyController extends Controller
             'signedIn' => $user !== null, ...$this->allowance->summary($user), 'billingAvailable' => BeautyStripeController::configured(),
             'analysesCount' => $count('skin_analyses'), 'productsCount' => $count('beauty_products'), 'looksCount' => $count('makeup_looks'),
             'profile' => $this->store->data('beauty_profiles', $user),
-            'latestAnalysis' => $this->store->latest('skin_analyses', $user),
+            'latestAnalysis' => SkinReading::refine($this->store->latest('skin_analyses', $user)),
             'routine' => $this->store->latest('beauty_routines', $user),
         ]);
     }
@@ -50,8 +50,16 @@ class BeautyController extends Controller
         return response()->json($p);
     }
 
-    public function analyses(Request $r) { return response()->json($this->store->list('skin_analyses', $this->identity->current($r), 100)); }
-    public function products(Request $r) { return response()->json($this->store->list('beauty_products', $this->identity->current($r), 200)); }
+    public function analyses(Request $r)
+    {
+        $rows = $this->store->list('skin_analyses', $this->identity->current($r), 100);
+        return response()->json(array_map(SkinReading::refine(...), $rows));
+    }
+    public function products(Request $r, RoutineCatalog $catalog)
+    {
+        $items = $this->store->list('beauty_products', $this->identity->current($r), 200);
+        return response()->json($catalog->withImages($items));
+    }
     public function routine(Request $r) {
         $routine = $this->store->latest('beauty_routines', $this->identity->current($r));
         return $routine === null ? response('null', 200, ['Content-Type' => 'application/json']) : response()->json($routine);
@@ -93,7 +101,8 @@ class BeautyController extends Controller
             if (!$out['usable']) throw new BeautyException(422, $out['summary'], 'RETAKE_PHOTO');
             return DB::transaction(function () use ($user, $input, $out, $image) {
                 $this->upsertProfile($user, $input['profile']);
-                $row = $this->store->insert('skin_analyses', $user, [...$out, 'language' => $input['profile']['language']]);
+                $reading = SkinReading::refine([...$out, 'language' => $input['profile']['language']]);
+                $row = $this->store->insert('skin_analyses', $user, $reading);
                 DB::table('skin_analysis_photos')->insert(['analysis_id' => $row['id'], 'image' => $image]);
                 return $row;
             });

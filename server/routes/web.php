@@ -11,3 +11,4 @@ Route::view('/admin/feedback', 'admin.login');
 Route::view('/admin/reviews', 'admin.login');
 
 Route::view('/admin/ai-usage', 'admin.login');
+Route::view('/admin/products', 'admin.login');

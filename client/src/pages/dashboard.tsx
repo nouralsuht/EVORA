@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { skinHeading } from "@/lib/skin-heading";
 import { useUser } from "@clerk/react";
 import { ArrowUpRight, Check, Circle, Package, Palette, ScanFace } from "lucide-react";
 import { useGetBeautySummary } from "@workspace/api-client-react";
@@ -114,7 +115,7 @@ export default function Dashboard() {
             </div>
             {data.latestAnalysis ? (
               <div className="mt-3">
-                <p className="text-xs text-muted-foreground">{formatDate(data.latestAnalysis.createdAt, lang)} · {data.latestAnalysis.skinType}</p>
+                <p className="text-xs text-muted-foreground">{formatDate(data.latestAnalysis.createdAt, lang)} · {skinHeading(data.latestAnalysis.skinType).title}</p>
                 <p className="font-display mt-2 text-xl leading-snug text-primary">{data.latestAnalysis.summary}</p>
               </div>
             ) : (

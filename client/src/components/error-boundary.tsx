@@ -1,7 +1,7 @@
 import {
   Component,
+  useState,
   type ComponentType,
-  type ErrorInfo,
   type ReactNode,
 } from 'react';
 
@@ -15,10 +15,6 @@ interface ErrorBoundaryProps {
   FallbackComponent?: ComponentType<ErrorFallbackProps>;
   /** Changing this clears a caught error. Pass the route to recover on navigation. */
   resetKey?: unknown;
-}
-
-interface ErrorBoundaryState {
-  error: Error | null;
 }
 
 function toError(value: unknown): Error {
@@ -64,43 +60,49 @@ function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
   );
 }
 
-export class ErrorBoundary extends Component<
-  ErrorBoundaryProps,
-  ErrorBoundaryState
-> {
-  state: ErrorBoundaryState = { error: null };
+interface RenderErrorCatcherProps {
+  children: ReactNode;
+  resetKey: unknown;
+  renderFallback: (error: Error) => ReactNode;
+}
 
-  static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
+interface RenderErrorCatcherState {
+  error: Error | null;
+  resetKey: unknown;
+}
+
+// React needs a class to catch descendant render errors. The root logs them.
+class RenderErrorCatcher extends Component<RenderErrorCatcherProps, RenderErrorCatcherState> {
+  state: RenderErrorCatcherState = { error: null, resetKey: this.props.resetKey };
+
+  static getDerivedStateFromError(error: unknown): Pick<RenderErrorCatcherState, 'error'> {
     return { error: toError(error) };
   }
 
-  componentDidCatch(error: unknown, info: ErrorInfo): void {
-    console.error(
-      'ErrorBoundary caught an error:',
-      toError(error),
-      info.componentStack,
-    );
+  static getDerivedStateFromProps(props: RenderErrorCatcherProps, state: RenderErrorCatcherState): RenderErrorCatcherState | null {
+    return Object.is(props.resetKey, state.resetKey)
+      ? null
+      : { error: null, resetKey: props.resetKey };
   }
-
-  componentDidUpdate(prevProps: ErrorBoundaryProps): void {
-    if (
-      this.state.error !== null &&
-      prevProps.resetKey !== this.props.resetKey
-    ) {
-      this.resetError();
-    }
-  }
-
-  resetError = (): void => {
-    this.setState({ error: null });
-  };
 
   render(): ReactNode {
     const { error } = this.state;
-    if (error === null) {
-      return this.props.children;
-    }
-    const Fallback = this.props.FallbackComponent ?? DefaultFallback;
-    return <Fallback error={error} resetError={this.resetError} />;
+    return error ? this.props.renderFallback(error) : this.props.children;
   }
+}
+
+export function ErrorBoundary({ children, FallbackComponent = DefaultFallback, resetKey }: ErrorBoundaryProps) {
+  const [attempt, setAttempt] = useState(0);
+
+  return (
+    <RenderErrorCatcher
+      key={attempt}
+      resetKey={resetKey}
+      renderFallback={(error) => (
+        <FallbackComponent error={error} resetError={() => setAttempt((n) => n + 1)} />
+      )}
+    >
+      {children}
+    </RenderErrorCatcher>
+  );
 }

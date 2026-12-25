@@ -1,3 +1,4 @@
+import { LoadingProgress } from "@/components/loading-progress";
 import { ExperienceReview } from "@/components/experience-review";
 import { clearLookPreviews } from "@/lib/look-settings";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -60,6 +61,7 @@ export default function Settings() {
     });
   };
   const [sendingFeedback, setSendingFeedback] = useState(false);
+  const [feedbackSent, setFeedbackSent] = useState(false);
 
 
   const submitFeedback = async (event: FormEvent<HTMLFormElement>) => {
@@ -75,6 +77,7 @@ export default function Settings() {
       return;
     }
 
+    setFeedbackSent(false);
     setSendingFeedback(true);
     try {
       const token = await getToken();
@@ -89,6 +92,7 @@ export default function Settings() {
         body: JSON.stringify({ type: fields.get("type"), subject, message }),
       });
       form.reset();
+      setFeedbackSent(true);
 
       toast({ title: tr("Feedback sent", "تم إرسال ملاحظتك") });
     } catch (error) {
@@ -127,6 +131,7 @@ export default function Settings() {
 
   return (
     <Container className="max-w-6xl">
+      <LoadingProgress compact pending={sendingFeedback} success={feedbackSent} ar={lang === "ar"} label={tr("Sending…","جارٍ الإرسال…")} pace={1800} delay={200} />
       <header className="mb-6 rounded-[2rem] border border-[var(--rose)]/25 bg-gradient-to-br from-[var(--rose)]/15 via-card to-[var(--orchid)]/15 px-6 py-7 sm:px-9 sm:py-9">
         <div className="flex items-center gap-3">
           <Settings2 className="h-6 w-6 text-[var(--rose)]" aria-hidden="true" />
@@ -277,7 +282,7 @@ export default function Settings() {
         <section id="privacy" className="scroll-mt-24 rounded-[1.4rem] border bg-card p-5 sm:p-7 shadow-sm">
           <h2 className="font-display flex items-center gap-3 text-2xl text-primary"><ShieldCheck className="h-5 w-5 text-[var(--rose)]" />{tr("Privacy", "الخصوصية")}</h2>
           <ul className="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground">
-            <li>{tr("Photos for skin or label readings are compressed on your device, sent to OpenAI only when you consent, and never stored by LUMÉRA.", "تُضغط صور البشرة أو الملصقات على جهازك وتُرسل إلى OpenAI فقط بموافقتك، ولا تحفظها LUMÉRA أبدًا.")}</li>
+            <li>{tr("Photos for skin or label readings are compressed on your device, and sent with your consent to the configured AI provider. Skin readings may use Google Gemini. LUMÉRA saves successful skin photos with your readings until you delete them. Label photos are not saved.", "تُضغط صور البشرة أو الملصقات على جهازك وتُرسل بموافقتك إلى مزوّد الذكاء الاصطناعي المحدد. قد يستخدم تحليل البشرة Google Gemini. تُحفظ صور البشرة مع التحليلات الناجحة حتى حذفها، ولا تُحفظ صور الملصقات.")}</li>
             <li>{tr("The makeup studio runs fully on your device. Camera frames and photos never leave it. Only the colors of looks you choose to save are stored.", "يعمل استوديو المكياج بالكامل على جهازك. لا تغادره الصور أو إطارات الكاميرا. تُحفظ فقط ألوان الإطلالات التي تختارين حفظها.")}</li>
             <li>{tr("We store your answers, shelf, reading text, routine, reminder settings and saved look colors.", "نحفظ إجاباتك ورفّك ونص القراءات والروتين وإعدادات التذكير وألوان الإطلالات.")}</li>
             <li>{tr("LUMÉRA offers cosmetic guidance, not medical diagnosis.", "تقدم LUMÉRA إرشادات تجميلية وليست تشخيصًا طبيًا.")}</li>

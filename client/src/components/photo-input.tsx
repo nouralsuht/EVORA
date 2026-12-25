@@ -1,3 +1,4 @@
+import { LoadingProgress } from "@/components/loading-progress";
 import { useEffect, useRef, useState } from "react";
 import { Camera, ImageUp, X, Aperture } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,7 +7,7 @@ import { fileToJpeg, sourceToJpeg } from "@/lib/image";
 
 /** Camera capture that only asks permission on explicit click and always stops tracks. */
 export function CameraCapture({ onCapture, onClose, facing = "user" }: { onCapture: (dataUrl: string) => void; onClose: () => void; facing?: "user" | "environment" }) {
-  const { tr } = useI18n();
+  const { tr, lang } = useI18n();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [state, setState] = useState<"idle" | "starting" | "live" | "error">("idle");
@@ -52,6 +53,7 @@ export function CameraCapture({ onCapture, onClose, facing = "user" }: { onCaptu
   return (
     <div className="rounded-2xl border bg-[var(--aubergine)] p-3 text-[#fcfaf8]">
       <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-black/40">
+        <LoadingProgress compact pending={state === "starting"} success={state === "live"} ar={lang === "ar"} label={tr("Starting camera…","جارٍ تشغيل الكاميرا…")} pace={2000} delay={200} />
         <video ref={videoRef} playsInline muted className={`h-full w-full object-cover ${facing === "user" ? "-scale-x-100" : ""} ${state === "live" ? "" : "hidden"}`} />
         {state !== "live" && (
           <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-[#eacdd5]">
@@ -88,7 +90,8 @@ export function CameraCapture({ onCapture, onClose, facing = "user" }: { onCaptu
 }
 
 export function PhotoInput({ value, onChange, label, testId, facing = "user" }: { value: string | null; onChange: (v: string | null) => void; label: string; testId: string; facing?: "user" | "environment" }) {
-  const { tr } = useI18n();
+  const { tr, lang } = useI18n();
+  const [converting, setConverting] = useState(false);
   const [camera, setCamera] = useState(false);
   const [error, setError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -97,16 +100,18 @@ export function PhotoInput({ value, onChange, label, testId, facing = "user" }: 
     if (!f) return;
     setError("");
     try {
+      setConverting(true);
       onChange(await fileToJpeg(f));
     } catch {
       setError(tr("Choose a JPG, PNG or WebP image up to 15 MB.", "اختاري صورة JPG أو PNG أو WebP حتى 15 ميغابايت."));
-    }
+    } finally { setConverting(false); }
   };
 
   if (camera) return <CameraCapture facing={facing} onClose={() => setCamera(false)} onCapture={(u) => { onChange(u); setCamera(false); }} />;
 
   return (
     <div>
+      <LoadingProgress compact pending={converting} success={!!value && !error} ar={lang === "ar"} label={tr("Preparing photo…","جارٍ تجهيز الصورة…")} pace={1200} delay={200} />
       <p className="mb-2 text-sm font-medium text-primary">{label}</p>
       {value ? (
         <div className="relative overflow-hidden rounded-2xl border">
@@ -145,12 +150,12 @@ export function AiConsent({ checked, onChange, withPhoto = true, savesPhoto = fa
             )
           : withPhoto
           ? tr(
-              "I agree to send this photo and my answers to OpenAI for this one request. LUMÉRA does not save the photo. Results are cosmetic observations, not a medical diagnosis, and uses one of my monthly AI actions.",
-              "أوافق على إرسال هذه الصورة وإجاباتي إلى OpenAI لهذا الطلب فقط. لا تحفظ LUMÉRA الصورة. النتائج ملاحظات تجميلية وليست تشخيصًا طبيًا، وتستخدم إجراءً واحدًا من إجراءاتي الشهرية.",
+              "I agree to send this photo and my answers to the configured AI provider for this one request. LUMÉRA does not save the photo. Results are cosmetic observations, not a medical diagnosis, and uses one of my monthly AI actions.",
+              "أوافق على إرسال هذه الصورة وإجاباتي إلى مزوّد الذكاء الاصطناعي المحدد لهذا الطلب فقط. لا تحفظ LUMÉRA الصورة. النتائج ملاحظات تجميلية وليست تشخيصًا طبيًا، وتستخدم إجراءً واحدًا من إجراءاتي الشهرية.",
             )
           : tr(
-              "I agree to send my profile, shelf and latest analysis text to OpenAI to generate this routine. This uses one of my monthly AI actions and is not medical advice.",
-              "أوافق على إرسال ملفي ورفّي ونص آخر تحليل إلى OpenAI لإنشاء هذا الروتين. يستخدم ذلك إجراءً واحدًا من إجراءاتي الشهرية وليس نصيحة طبية.",
+              "I agree to send my profile, shelf and latest analysis text to the configured AI provider to generate this routine. This uses one of my monthly AI actions and is not medical advice.",
+              "أوافق على إرسال ملفي ورفّي ونص آخر تحليل إلى مزوّد الذكاء الاصطناعي المحدد لإنشاء هذا الروتين. يستخدم ذلك إجراءً واحدًا من إجراءاتي الشهرية وليس نصيحة طبية.",
             )}
       </span>
     </label>

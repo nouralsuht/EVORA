@@ -149,6 +149,10 @@ export interface ProductInput {
 }
 
 export type BeautyProduct = ProductInput & {
+  catalogId?: string;
+  priceJod?: number | null;
+  sourceUrl?: string;
+  imageUrl?: string | null;
   id: number;
   createdAt: string;
 };
@@ -189,6 +193,7 @@ export interface RoutineInput {
 }
 
 export interface CatalogProduct {
+  priceJod?: number;
   id: string;
   name: string;
   brand: string;
@@ -211,6 +216,7 @@ export const CatalogGroupStatus = {
 } as const;
 
 export interface CatalogGroup {
+  overBudget?: boolean;
   category: string;
   reason: string;
   shoppingTip: string;
@@ -220,6 +226,7 @@ export interface CatalogGroup {
 }
 
 export interface CatalogRecommendations {
+  budgetJod?: number | null;
   /** @nullable */
   routineId: number | null;
   groups: CatalogGroup[];

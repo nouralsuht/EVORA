@@ -321,6 +321,10 @@ components:
         - type: object
           required: [id, createdAt]
           properties:
+            catalogId: { type: string }
+            imageUrl: { type: ["string", "null"] }
+            priceJod: { type: ["number", "null"] }
+            sourceUrl: { type: string }
             id: { type: integer }
             createdAt: { type: string }
     ProductPhotoInput:
@@ -370,6 +374,7 @@ components:
         name: { type: string }
         brand: { type: string }
         imageUrl: { type: ["string", "null"] }
+        priceJod: { type: number }
         sourceUrl: { type: string }
         ingredients: { type: string }
         description: { type: string }
@@ -378,6 +383,7 @@ components:
       type: object
       required: [category, reason, shoppingTip, status, products]
       properties:
+        overBudget: { type: boolean }
         category: { type: string }
         reason: { type: string }
         shoppingTip: { type: string }
@@ -388,6 +394,7 @@ components:
       type: object
       required: [routineId, groups]
       properties:
+        budgetJod: { type: ["number", "null"] }
         routineId: { type: ["integer", "null"] }
         groups: { type: array, items: { $ref: "#/components/schemas/CatalogGroup" } }
     BeautyRoutine:

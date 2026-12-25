@@ -1,3 +1,4 @@
+import { RequestProgress } from "@/components/loading-progress";
 import { useEffect, useRef, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { ClerkProvider, useClerk } from "@clerk/react";
@@ -173,6 +174,7 @@ function ClerkProviderWithRoutes() {
     >
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
+        <RequestProgress ar={lang === "ar"} />
         <ReminderRunner />
         <TooltipProvider>
           <Routes />

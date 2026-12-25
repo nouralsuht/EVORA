@@ -9,6 +9,7 @@ class BeautyStore
     public function row(object $row): array
     {
         $data = json_decode($row->data, true, 512, JSON_THROW_ON_ERROR);
+        if (isset($row->catalog_id)) $data['catalogId'] = $row->catalog_id;
         return [...$data, 'id' => (int) $row->id, 'createdAt' => \Carbon\Carbon::parse($row->created_at, 'UTC')->toISOString()];
     }
 
@@ -29,9 +30,11 @@ class BeautyStore
         return $row ? json_decode($row->data, true, 512, JSON_THROW_ON_ERROR) : null;
     }
 
-    public function insert(string $table, string $user, array $data): array
+    public function insert(string $table, string $user, array $data, ?string $catalogId = null): array
     {
-        $id = DB::table($table)->insertGetId(['user_id' => $user, 'data' => json_encode($data, JSON_THROW_ON_ERROR), 'created_at' => now()]);
+        $fields = ['user_id' => $user, 'data' => json_encode($data, JSON_THROW_ON_ERROR), 'created_at' => now()];
+        if ($catalogId !== null) $fields['catalog_id'] = $catalogId;
+        $id = DB::table($table)->insertGetId($fields);
         return $this->row(DB::table($table)->where('id', $id)->first());
     }
 

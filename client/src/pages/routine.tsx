@@ -1,3 +1,4 @@
+import { LoadingProgress } from "@/components/loading-progress";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { useUser } from "@clerk/react";
@@ -109,6 +110,7 @@ export default function Routine() {
 
   return (
     <Container className="routine-luxe">
+      <LoadingProgress pending={gen.isPending} success={gen.isSuccess} ar={lang === "ar"} label={tr("Creating your routine…", "جارٍ تجهيز روتينك…")} />
       <PageHeader eyebrow="" title={tr("Your routine", "روتينك")} />
 
       {!isSignedIn && <SignInPrompt />}
@@ -123,7 +125,6 @@ export default function Routine() {
       {isSignedIn && hasProfile && !routine.isLoading && (
         <div className="mx-auto grid max-w-4xl gap-6">
           <div className="min-w-0 space-y-5">
-            {gen.isPending && <Skel className="h-80" />}
             {!r && !gen.isPending && (
               <EmptyState icon={<Sun className="h-5 w-5" />} title={tr("No routine yet", "لا يوجد روتين بعد")} body={tr("Add a few products first for a routine that uses what you own, or generate now with category suggestions.", "أضيفي بعض المنتجات أولًا ليستخدم الروتين ما تملكين، أو أنشئيه الآن مع فئات مقترحة.")}
                 action={<Link href="/products" className="inline-flex items-center gap-2 text-sm text-primary underline underline-offset-4"><Package className="h-4 w-4" />{tr("Go to my shelf", "اذهبي إلى رفّي")}</Link>} />

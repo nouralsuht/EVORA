@@ -1,8 +1,9 @@
+import { LoadingProgress } from "@/components/loading-progress";
 import { ExperienceReview } from "@/components/experience-review";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useUser } from "@clerk/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Camera, ImageUp, Download, SplitSquareHorizontal, X, Save, Pencil, Eraser, Trash2, Lock, ScanFace, Sparkle, Aperture, RotateCcw } from "lucide-react";
+import { Camera, ImageUp, Download, SplitSquareHorizontal, X, Save, Pencil, Eraser, Trash2, Lock, ScanFace, Aperture, RotateCcw } from "lucide-react";
 import { customFetch, type LookInput, type MakeupLook, useListMakeupLooks, getListMakeupLooksQueryKey, useSaveMakeupLook, useDeleteMakeupLook } from "@workspace/api-client-react";
 import { Container } from "@/components/shell";
 import { PageHeader, SignInPrompt, Skel } from "@/components/brand";
@@ -11,11 +12,12 @@ import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { ControlGroup, ShadeRow, StylePicker, EXTRA_SHADES, type Shade } from "@/components/studio-controls";
 import { EFFECT_INTENSITY, EXTRA_DEFAULTS, lookPreviewKey, normalizeLook, presetIntensities, roundedStrengths, type LookSettings } from "@/lib/look-settings";
+import { useStudioPreview, type StudioPreviewStatus } from "@/hooks/use-studio-preview";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n";
 import { apiErrorMessage, invalidateBeauty } from "@/lib/api-helpers";
-import { ACCEPTED, loadImage, downloadDataUrl, sourceToJpeg } from "@/lib/image";
-import { detectImage, drawScene, getLandmarker, FaceError, type BrushEffect, type MakeupBrushes, type Mesh, type FaceErrorCode } from "@/lib/face";
+import { ACCEPTED, downloadDataUrl, sourceToJpeg } from "@/lib/image";
+import { drawScene, type BrushEffect, type MakeupBrushes } from "@/lib/face";
 import { cn } from "@/lib/utils";
 
 const PRESETS: Record<string, [string, string, string]> = {
@@ -30,11 +32,9 @@ const SHADES: Record<"lip" | "blush" | "eye", Shade[]> = {
   eye: [{ hex: "#9f7d72", en: "Taupe", ar: "توبي" }, { hex: "#51435f", en: "Smoke", ar: "دخاني" }, { hex: "#b98095", en: "Lilac Rose", ar: "ليلكي وردي" }, { hex: "#a47743", en: "Bronze", ar: "برونزي" }, { hex: "#527c76", en: "Teal", ar: "أزرق مخضر" }, { hex: "#694b9a", en: "Violet", ar: "بنفسجي" }],
 };
 
-type Status = "empty" | "loading" | "detecting" | "ready" | FaceErrorCode | "camera-error";
-
 export default function Studio() {
   const [reviewOpen, setReviewOpen] = useState(false);
-  const { tr } = useI18n();
+  const { tr, lang } = useI18n();
   const { isSignedIn, user } = useUser();
   const qc = useQueryClient();
   const { toast } = useToast();
@@ -51,10 +51,6 @@ export default function Studio() {
     const [l, b, e] = PRESETS[initialPreset];
     return normalizeLook({ lipColor: l, blushColor: b, eyeColor: e, intensity: 0.65, lipEnabled: true, blushEnabled: true, eyeEnabled: true });
   });
-  const [mode, setMode] = useState<"none" | "photo" | "live">("none");
-  const [status, setStatus] = useState<Status>("empty");
-  const [img, setImg] = useState<HTMLImageElement | null>(null);
-  const [mesh, setMesh] = useState<Mesh | null>(null);
   const [compare, setCompare] = useState(false);
   const [painting, setPainting] = useState<BrushEffect | null>(null);
   const [brushes, setBrushes] = useState<MakeupBrushes>({});
@@ -62,7 +58,6 @@ export default function Studio() {
   const [eraserSizes, setEraserSizes] = useState({ foundation: 7, blush: 7 });
   const [erasing, setErasing] = useState(false);
   const [split, setSplit] = useState(50);
-  const [liveFaces, setLiveFaces] = useState<number | null>(null);
   const [lookName, setLookName] = useState("");
   const [editingLookId, setEditingLookId] = useState<number | null>(null);
   const updateLook = useMutation({
@@ -71,25 +66,9 @@ export default function Studio() {
   });
   const savingLook = saveLook.isPending || updateLook.isPending;
 
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const rafRef = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
-  const tokenRef = useRef(0);
-  const lookRef = useRef(look);
-  lookRef.current = look;
-  const splitRef = useRef<number | null>(null);
-  // Live canvas is CSS-mirrored, so invert the split: After sits visually left, Before right, divider at slider position.
-  splitRef.current = compare ? (mode === "live" ? 1 - split / 100 : split / 100) : null;
-
-  const stopCamera = useCallback(() => {
-    cancelAnimationFrame(rafRef.current);
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    streamRef.current = null;
-    if (videoRef.current) videoRef.current.srcObject = null;
-  }, []);
-  useEffect(() => stopCamera, [stopCamera]);
+  const preview = useStudioPreview(look, brushes, compare, split);
+  const { mode, status, img, mesh, liveFaces, canvasRef, videoRef } = preview;
 
   const [undoHistory, setUndoHistory] = useState<{ look: LookSettings; brushes: MakeupBrushes; preset: string | null }[]>([]);
   const lastAdjustment = useRef<{ key: string; time: number } | null>(null);
@@ -146,41 +125,11 @@ export default function Studio() {
     });
   };
 
-  // Photo rendering
-  useEffect(() => {
-    if (mode !== "photo" || !img || !canvasRef.current) return;
-    const c = canvasRef.current;
-    const ratio = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
-    const w = Math.round(img.naturalWidth * ratio);
-    const h = Math.round(img.naturalHeight * ratio);
-    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    const ctx = c.getContext("2d");
-    if (ctx) drawScene(ctx, img, w, h, mesh, look, compare ? split / 100 : null, brushes);
-  }, [mode, img, mesh, look, compare, split, brushes]);
-
-  const openPhoto = async (src: string, savedBrushes: MakeupBrushes = {}) => {
+  const openPhoto = (src: string, savedBrushes: MakeupBrushes = {}) => {
     resetUndo();
     setPainting(null);
     setBrushes(savedBrushes);
-    setImg(null);
-    stopCamera();
-    const token = ++tokenRef.current;
-    setMode("photo");
-    setMesh(null);
-    setStatus("loading");
-    try {
-      const image = await loadImage(src);
-      if (token !== tokenRef.current) return;
-      setImg(image);
-      setStatus("detecting");
-      const m = await detectImage(image);
-      if (token !== tokenRef.current) return;
-      setMesh(m);
-      setStatus("ready");
-    } catch (e) {
-      if (token !== tokenRef.current) return;
-      setStatus(e instanceof FaceError ? e.code : "model");
-    }
+    return preview.openPhoto(src);
   };
 
   const onFile = (f: File | undefined) => {
@@ -193,87 +142,24 @@ export default function Studio() {
     void openPhoto(url).finally(() => setTimeout(() => URL.revokeObjectURL(url), 2000));
   };
 
-  const startLive = async () => {
-    stopCamera();
-    const token = ++tokenRef.current;
+  const startLive = () => {
     resetUndo();
-    setMode("live");
     setPainting(null);
     setBrushes({});
-    setMesh(null);
-    setImg(null);
-    setLiveFaces(null);
-    setStatus("loading");
-    let lm;
-    try {
-      lm = await getLandmarker("VIDEO");
-    } catch {
-      if (token === tokenRef.current) setStatus("model");
-      return;
-    }
-    try {
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error("unsupported");
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 960 } }, audio: false });
-      if (token !== tokenRef.current) { stream.getTracks().forEach((t) => t.stop()); return; }
-      streamRef.current = stream;
-      const v = videoRef.current!;
-      v.srcObject = stream;
-      await v.play();
-    } catch {
-      if (token === tokenRef.current) { stopCamera(); setStatus("camera-error"); }
-      return;
-    }
-    setStatus("ready");
-    let lastTime = -1;
-    let lastCount = -1;
-    let lastMesh: Mesh | null = null;
-    const loop = () => {
-      const v = videoRef.current;
-      const c = canvasRef.current;
-      if (!v || !c || !streamRef.current) return;
-      if (v.videoWidth && v.currentTime !== lastTime) {
-        lastTime = v.currentTime;
-        if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; }
-        try {
-          const res = lm.detectForVideo(v, performance.now());
-          const n = res.faceLandmarks.length;
-          if (n !== lastCount) { lastCount = n; setLiveFaces(n); }
-          lastMesh = n === 1 ? res.faceLandmarks[0] : null;
-        } catch {
-          lastMesh = null;
-        }
-        const ctx = c.getContext("2d");
-        if (ctx) drawScene(ctx, v, c.width, c.height, lastMesh, lookRef.current, splitRef.current);
-      }
-      rafRef.current = requestAnimationFrame(loop);
-    };
-    rafRef.current = requestAnimationFrame(loop);
+    return preview.startLive();
   };
 
   const captureLive = () => {
-    const v = videoRef.current;
-    if (!v || !v.videoWidth) return;
-    const c = document.createElement("canvas");
-    c.width = v.videoWidth;
-    c.height = v.videoHeight;
-    const ctx = c.getContext("2d")!;
-    ctx.translate(c.width, 0);
-    ctx.scale(-1, 1);
-    ctx.drawImage(v, 0, 0);
-    void openPhoto(c.toDataURL("image/jpeg", 0.92));
+    const photo = preview.captureLivePhoto();
+    if (photo) void openPhoto(photo);
   };
 
   const clear = () => {
-    tokenRef.current++;
-    stopCamera();
     resetUndo();
-    setMode("none");
     setPainting(null);
     setBrushes({});
-    setImg(null);
-    setMesh(null);
-    setStatus("empty");
     setCompare(false);
+    preview.clearPreview();
   };
 
   const canDownload = !!img && (!!mesh || !!brushes.foundation?.length || !!brushes.blush?.length);
@@ -398,7 +284,7 @@ export default function Studio() {
     }
   };
 
-  const statusText: Record<Status, string> = {
+  const statusText: Record<StudioPreviewStatus, string> = {
     empty: tr("Choose a photo or start your camera.", "اختاري صورة أو شغّلي الكاميرا."),
     loading: tr("Loading the face model…", "جارٍ تحميل نموذج الوجه…"),
     detecting: tr("Finding facial landmarks…", "جارٍ تحديد ملامح الوجه…"),
@@ -415,6 +301,7 @@ export default function Studio() {
 
   return (
     <Container>
+      <LoadingProgress compact delay={100} pace={3500} pending={status === "loading" || status === "detecting"} success={status === "ready"} ar={lang === "ar"} label={statusText[status]} />
       <PageHeader eyebrow={tr("Private makeup studio", "استوديو مكياج خاص")} title={tr("See the difference.", "شاهدي الفرق.")} em={tr("Find your glow.", "اعثري على إشراقتك.")}>
         <span className="flex items-center gap-2 rounded-full bg-secondary px-4 py-2 text-xs text-primary"><Lock className="h-3.5 w-3.5" />{tr("Runs on your device. Nothing is uploaded.", "يعمل على جهازك. لا يُرفع شيء.")}</span>
       </PageHeader>
@@ -471,7 +358,7 @@ export default function Studio() {
                   }}
                   data-testid="canvas-studio" />
                 {(status === "loading" || status === "detecting") && (
-                  <div className="absolute inset-0 grid place-items-center bg-[var(--aubergine)]/60 text-sm text-[#eacdd5]"><span className="flex items-center gap-2"><Sparkle className="twinkle h-4 w-4" />{statusText[status]}</span></div>
+                  <div className="absolute inset-0 grid place-items-center bg-[var(--aubergine)]/60 text-sm text-[#eacdd5]"></div>
                 )}
                 {compare && mesh && mode === "photo" && (
                   <>

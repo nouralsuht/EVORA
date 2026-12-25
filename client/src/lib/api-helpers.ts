@@ -36,6 +36,8 @@ export function apiErrorMessage(e: unknown, tr: Tr): string {
       "لقد استخدمتِ إجراءات الذكاء الاصطناعي لهذا الشهر. تتجدد مع بداية الدورة التالية.",
     );
   if (err.status === 413) return tr("That image is too large. Try a smaller photo.", "الصورة كبيرة جدًا. جرّبي صورة أصغر.");
+  if (code === "AI_TIMEOUT")
+    return tr("The AI took too long to respond. Your action was not counted. Please try again shortly.", "انتهت مهلة انتظار رد الذكاء الاصطناعي. لم تُحتسب المحاولة. حاولي مجددًا بعد قليل.");
   if (err.status === 503 || err.status === 502)
     return tr("The AI service is unavailable right now. Your action was not counted.", "خدمة الذكاء الاصطناعي غير متاحة الآن، ولم يُحتسب هذا الإجراء.");
   if (server) return server;

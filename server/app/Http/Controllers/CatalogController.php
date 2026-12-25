@@ -2,19 +2,45 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\{BeautyStore, ClerkIdentity, RoutineCatalog};
+use App\Services\{BeautyStore, ClerkIdentity, RoutineCatalog, RoutineSelection};
 use App\Support\Contract;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class CatalogController extends Controller
 {
+    public function save(Request $request, ClerkIdentity $identity, BeautyStore $store, RoutineCatalog $catalog, string $product)
+    {
+        $user = $identity->required($request);
+        $item = $catalog->shelfItem($product, $request->query('lang') === 'ar');
+        abort_if(!$item, 404, 'Unknown catalog product.');
+        return Cache::lock('catalog-save:'.hash('sha256', $user), 10)->block(3, function () use ($store, $user, $item, $product) {
+            $products = $store->list('beauty_products', $user, 200);
+            foreach ($products as $existing) {
+                if (($existing['catalogId'] ?? null) === $product || ($existing['name'] === $item['name'] && $existing['brand'] === $item['brand'])) {
+                    return response()->json($existing);
+                }
+            }
+            abort_if(count($products) >= 200, 409, 'Your shelf is full.');
+            return response()->json($store->insert('beauty_products', $user, $item, $product), 201);
+        });
+    }
+
     public function __invoke(Request $request, ClerkIdentity $identity, BeautyStore $store, RoutineCatalog $catalog)
     {
         $user = $identity->required($request);
         $routine = $store->latest('beauty_routines', $user);
         $profile = $store->data('beauty_profiles', $user);
+        if ($profile && $request->has('budget')) {
+            $preview = $request->query('budget');
+            abort_if(!is_string($preview) || RoutineSelection::parseBudget($preview) === null, 422, 'Invalid JOD budget.');
+            $profile['budget'] = $preview;
+        }
+        $limit = RoutineSelection::parseBudget($profile['budget'] ?? '');
         $response = !$routine || !$profile ? ['routineId' => null, 'groups' => []] : [
-            'routineId' => $routine['id'], 'groups' => $catalog->groups($routine, $profile, $store->latest('skin_analyses', $user)),
+            'routineId' => $routine['id'],
+            'budgetJod' => $limit === null ? null : $limit / 1000,
+            'groups' => $catalog->groups($routine, $profile, $store->latest('skin_analyses', $user)),
         ];
         return response()->json(Contract::check('CatalogRecommendations', $response));
     }

@@ -1,3 +1,4 @@
+import { LoadingProgress } from "@/components/loading-progress";
 import { ExperienceReview } from "@/components/experience-review";
 import { useState } from "react";
 import { useUser } from "@clerk/react";
@@ -29,7 +30,10 @@ const BLANK: ProductInput = { name: "", brand: "", category: "", ingredients: ""
 
 function ProductForm({ initial, note, onSubmit, pending, submitLabel }: { initial: ProductInput; note?: string; onSubmit: (p: ProductInput) => void; pending: boolean; submitLabel: string }) {
   const { tr } = useI18n();
-  const [f, setF] = useState<ProductInput>({ ...initial, confirmed: false });
+  const [f, setF] = useState<ProductInput>(() => {
+    const { name, brand, category, ingredients, instructions } = initial;
+    return { name, brand, category, ingredients, instructions, confirmed: false };
+  });
   const [touched, setTouched] = useState(false);
   const set = <K extends keyof ProductInput>(k: K, v: ProductInput[K]) => setF((o) => ({ ...o, [k]: v }));
   const cats = [tr("Cleanser", "منظف"), tr("Toner", "تونر"), tr("Serum", "سيروم"), tr("Moisturizer", "مرطب"), tr("Sunscreen", "واقي شمس"), tr("Exfoliant", "مقشر"), tr("Mask", "قناع"), tr("Eye care", "عناية العين"), tr("Makeup", "مكياج"), tr("Other", "أخرى")];
@@ -77,6 +81,15 @@ function ProductForm({ initial, note, onSubmit, pending, submitLabel }: { initia
       <Button type="submit" className="h-11 w-full rounded-full" disabled={pending} data-testid="button-submit-product">{pending ? tr("Saving…", "جارٍ الحفظ…") : submitLabel}</Button>
     </form>
   );
+}
+
+function ShelfPhoto({ product }: { product: BeautyProduct }) {
+  const [failed, setFailed] = useState(false);
+  if (product.imageUrl && !failed) {
+    return <img src={product.imageUrl} alt={product.name} referrerPolicy="no-referrer" loading="lazy"
+      className="h-24 w-20 shrink-0 rounded-lg bg-white object-contain" onError={() => setFailed(true)} />;
+  }
+  return <div className="grid h-14 w-11 shrink-0 place-items-center rounded-t-full rounded-b-lg bg-gradient-to-b from-[#eacdd5] to-[#a373a3] font-display text-lg text-white">{product.name[0]?.toUpperCase()}</div>;
 }
 
 export default function Products() {
@@ -147,6 +160,7 @@ export default function Products() {
 
   return (
     <Container>
+      <LoadingProgress pending={read.isPending} success={read.isSuccess && !!read.data?.readable} ar={lang === "ar"} label={tr("Reading the label…", "جارٍ قراءة الملصق…")} photo={read.variables?.data.image} back={read.variables?.data.backImage ?? undefined} />
       <PageHeader eyebrow={tr("Your shelf", "رفّك")} title={tr("Everything you", "كل ما")} em={tr("already own.", "تملكينه بالفعل.")}>
         {isSignedIn && (
           <>
@@ -181,13 +195,15 @@ export default function Products() {
                       {ps.map((p) => (
                         <article key={p.id} className="lift group flex flex-col rounded-[1.4rem] border bg-card p-5" data-testid={`card-product-${p.id}`}>
                           <div className="flex items-start gap-4">
-                            <div className="grid h-14 w-11 shrink-0 place-items-center rounded-t-full rounded-b-lg bg-gradient-to-b from-[#eacdd5] to-[#a373a3] font-display text-lg text-white">{(p.name[0] ?? "L").toUpperCase()}</div>
+                            <ShelfPhoto key={p.imageUrl} product={p} />
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-xs uppercase tracking-[.15em] text-[var(--rose)]">{p.brand || tr("No brand", "دون علامة")}</p>
                               <h3 className="font-display text-xl leading-tight text-primary">{p.name}</h3>
+                              {p.priceJod != null && <a href={p.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm font-semibold text-primary underline-offset-4 hover:underline">{p.priceJod.toFixed(3)} {tr("JOD", "د.أ")}</a>}
                             </div>
                           </div>
                           {p.ingredients && <p className="mt-4 line-clamp-2 text-xs text-muted-foreground">{p.ingredients}</p>}
+                          {!p.confirmed && <p className="mt-3 text-xs text-muted-foreground">{tr("Edit and confirm the label details to include this product in future routines.", "عدّلي بيانات العبوة وأكّديها ليدخل المنتج في الروتين القادم.")}</p>}
                           <div className="mt-auto flex items-center justify-between pt-4">
                             {p.confirmed ? <span className="flex items-center gap-1 text-[11px] text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5 text-[var(--orchid)]" />{tr("Confirmed by you", "أكدتِه بنفسك")}</span> : <span className="text-[11px] text-muted-foreground">{tr("Not confirmed", "غير مؤكد")}</span>}
                             <div className="flex gap-1">
@@ -236,7 +252,7 @@ export default function Products() {
                 <PhotoInput value={back} onChange={setBack} label={tr("Back label (optional)", "الملصق الخلفي (اختياري)")} testId="label-back" facing="environment" />
                 <label className="flex cursor-pointer items-start gap-3 rounded-2xl border bg-[#f8f0f3]/70 p-4 text-sm dark:bg-muted">
                   <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} data-testid="checkbox-consent-label" className="mt-1 h-4 w-4 accent-[#4b344b]" />
-                  <span className="text-muted-foreground">{tr("I agree to send these label photos to OpenAI for one reading. Photos are not saved. This uses one monthly AI action.", "أوافق على إرسال صور الملصق إلى OpenAI لقراءة واحدة. لا تُحفظ الصور. يستخدم ذلك إجراءً شهريًا واحدًا.")}</span>
+                  <span className="text-muted-foreground">{tr("I agree to send these label photos to the configured AI provider for one reading. Photos are not saved. This uses one monthly AI action.", "أوافق على إرسال صور الملصق إلى مزوّد الذكاء الاصطناعي المحدد لقراءة واحدة. لا تُحفظ الصور. يستخدم ذلك إجراءً شهريًا واحدًا.")}</span>
                 </label>
                 {scanErr && <ErrorCard message={scanErr} />}
                 <Button className="h-11 w-full rounded-full" disabled={!front || !consent || read.isPending} onClick={doRead} data-testid="button-read-label">

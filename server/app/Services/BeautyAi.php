@@ -35,20 +35,29 @@ PROMPT;
 
     private function task(string $instructions, string $text, array $images, string $schema, ?string $language = null): array
     {
-        $nvidiaKey = config('beauty.nvidia_key');
-        $useNvidia = (bool) $nvidiaKey;
-        $url = $useNvidia ? 'https://integrate.api.nvidia.com/v1' : config('beauty.openai_url');
-        $key = $nvidiaKey ?: config('beauty.openai_key');
+        // Select one provider before sending photos. Never forward failed requests to another provider.
+        $imageOptions = [];
+        if ($schema === 'SkinAnalysis' && filled(config('beauty.gemini_key'))) {
+            $key = config('beauty.gemini_key');
+            $url = 'https://generativelanguage.googleapis.com/v1beta/openai';
+            $payload = ['model' => config('beauty.gemini_model'), 'max_tokens' => 8192, 'response_format' => ['type' => 'json_object']];
+        } elseif (config('beauty.nvidia_key')) {
+            $key = config('beauty.nvidia_key');
+            $url = 'https://integrate.api.nvidia.com/v1';
+            $payload = ['model' => config('beauty.nvidia_model'), 'max_tokens' => $schema === 'BeautyRoutine' ? 8192 : 4096];
+        } else {
+            $key = config('beauty.openai_key');
+            $url = config('beauty.openai_url');
+            $imageOptions = ['detail' => 'high'];
+            $payload = ['model' => 'gpt-5.4-mini', 'max_completion_tokens' => 8192, 'response_format' => ['type' => 'json_object']];
+        }
         if (!$url || !$key) throw new BeautyException(503, 'AI is temporarily unavailable.', 'AI_UNAVAILABLE');
 
         $content = [['type' => 'text', 'text' => $text]];
         foreach ($images as $image) {
-            $imageUrl = $useNvidia ? ['url' => $image] : ['url' => $image, 'detail' => 'high'];
+            $imageUrl = ['url' => $image, ...$imageOptions];
             $content[] = ['type' => 'image_url', 'image_url' => $imageUrl];
         }
-        $payload = $useNvidia
-            ? ['model' => config('beauty.nvidia_model'), 'max_tokens' => $schema === 'BeautyRoutine' ? 8192 : 4096]
-            : ['model' => 'gpt-5.4-mini', 'max_completion_tokens' => 8192, 'response_format' => ['type' => 'json_object']];
         $payload['messages'] = [
             ['role' => 'system', 'content' => self::COMMON."\n".$instructions],
             ['role' => 'user', 'content' => $content],
@@ -58,7 +67,8 @@ PROMPT;
             if (PHP_OS_FAMILY === 'Windows' && defined('CURLSSLOPT_NATIVE_CA')) {
                 $client->withOptions(['curl' => [CURLOPT_SSL_OPTIONS => CURLSSLOPT_NATIVE_CA]]);
             }
-            $deadline = hrtime(true) + 75_000_000_000;
+            // Leave room for cleanup within BeautyAllowance's 105-second execution limit.
+            $deadline = hrtime(true) + ($schema === 'SkinAnalysis' ? 90 : 75) * 1_000_000_000;
             for ($attempt = 0; $attempt < 3; $attempt++) {
                 $remaining = max(1, (int) floor(($deadline - hrtime(true)) / 1_000_000_000));
                 $response = $client->timeout($remaining)->post(rtrim($url, '/').'/chat/completions', $payload);
@@ -105,12 +115,16 @@ PROMPT;
         } catch (\Throwable $exception) {
             // Exception messages and HTTP objects can contain submitted face photos.
             $cause = $exception->getPrevious();
+            $errno = $cause instanceof \GuzzleHttp\Exception\RequestException || $cause instanceof \GuzzleHttp\Exception\ConnectException
+                ? ($cause->getHandlerContext()['errno'] ?? null)
+                : null;
             \Illuminate\Support\Facades\Log::warning('Beauty AI task failed', [
                 'type' => $exception::class,
-                'curl_errno' => $cause instanceof \GuzzleHttp\Exception\RequestException || $cause instanceof \GuzzleHttp\Exception\ConnectException
-                    ? ($cause->getHandlerContext()['errno'] ?? null)
-                    : null,
+                'curl_errno' => $errno,
             ]);
+            if ($errno === 28) {
+                throw new BeautyException(502, 'AI request timed out.', 'AI_TIMEOUT');
+            }
             throw new BeautyException(502, 'AI returned no usable response. Your allowance was restored.', 'AI_INVALID_RESPONSE');
         }
     }
@@ -123,6 +137,9 @@ All prose must be in {$language}.
 Inspect whether the image contains exactly one clear, sufficiently lit unobstructed face. If no face, multiple faces, too blurry/dark, makeup or filter prevents meaningful observations, set usable=false, explain retaking in summary; do not fabricate observations.
 For usable images assess these eight cosmetic features separately: flat marks that may look like residual blemish marks; distinct raised blemish-like spots; clusters of small bumps or uneven texture; small dark pore dots that may resemble blackheads; dark appearance or shadow under each eye; visible flaking or cracking on the lips; visible facial flaking or dry-looking patches; and shine on the face. Identify the location and visible appearance for each supported observation. Distinguish flat marks from raised spots and tiny bumps, and dark pore dots from shadows. Do not assert that a mark came from a prior blemish, diagnose acne or blackheads, or infer that shine is due to oil. For each feature, use not_visible when the relevant region is clear and the feature is not seen; use uncertain when lighting, angle, makeup, or resolution prevents assessment. Do not invent observations.
 Estimate skinType from the user's skin-feel answers. Use facial shine and dry-looking patches only as supporting context. Use an equivalent of "unclear" in the requested language if the answers are insufficient. Make suggestions specific to supported findings: a gentle moisturizer for reported dryness or visible dry patches, a lightweight moisturizer if the questionnaire indicates oiliness, and plain lip balm for visible lip dryness. Exclude unrelated suggestions.
+Format skinType as a short localized title followed by one brief explanation in parentheses. Mention only supporting evidence actually present. Keep uncertainty in the title when applicable.
+For usable images, write summary as one or two natural sentences about the skin itself. Lead with the most noticeable visible feature, its location and extent, then a secondary finding if helpful. Do not describe photo quality, lighting or suitability in summary. Keep those details in limitations. Do not invent findings or repeat the skinType heading.
+Give each suggested action only once. Use one topic per list item. Combine related details for the same product in one suggestion, including all sun protection guidance. Remove paraphrases and repeated advice before returning JSON.
 JSON shape: {"usable":boolean,"summary":string,"skinType":string,"observations":[{"name":string,"description":string,"visibility":"not_visible"|"slight"|"noticeable"|"uncertain"}],"suggestions":[string],"limitations":string,"seekProfessional":string}.
 Include up to 8 observations for usable images. Explain lighting/camera limits. Only gentle/basic cosmetic care, no medicines or strong actives. seekProfessional must advise a qualified clinician for persistent, painful, changing, bleeding or concerning issues, not an alarmist diagnosis.
 PROMPT, 'Questionnaire (untrusted user data): '.json_encode($profile), [$image], 'SkinAnalysis', $language);

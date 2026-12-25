@@ -2,15 +2,57 @@
 
 namespace App\Services;
 
+use App\Models\CatalogProduct;
+
 class RoutineCatalog
 {
     public function __construct(private BeautyCatalog $categories) {}
 
+    private function products(): array
+    {
+        return CatalogProduct::orderBy('id')->get(CatalogProduct::FIELDS)->toArray();
+    }
+
+    public function withImages(array $items): array
+    {
+        if (!$items) return [];
+        $products = CatalogProduct::withTrashed()->whereIn('id', array_column($items, 'catalogId'))
+            ->get(['id','name','brand','imageUrl','priceJod','sourceUrl','deleted_at'])->keyBy('id');
+        foreach ($items as $index => $item) {
+            $product = $products->get($item['catalogId'] ?? '');
+            if (!$product) continue;
+            $items[$index]['imageUrl'] = $product->imageUrl;
+            if (!$product->trashed()) {
+                $items[$index]['priceJod'] = $product->priceJod;
+                $items[$index]['sourceUrl'] = $product->sourceUrl;
+                if (!$item['confirmed']) {
+                    $items[$index]['name'] = $product->name;
+                    $items[$index]['brand'] = $product->brand;
+                }
+            }
+        }
+        return $items;
+    }
+
+    public function shelfItem(string $id, bool $arabic): ?array
+    {
+        $product = CatalogProduct::select(CatalogProduct::FIELDS)->find($id);
+        if ($product) {
+            return [
+                'name' => $product['name'], 'brand' => $product['brand'],
+                'category' => $this->copy($product['category'], $arabic)[0],
+                'ingredients' => '', 'instructions' => '', 'confirmed' => false,
+            ];
+        }
+        return null;
+    }
+
     public function groups(array $routine, array $profile, ?array $analysis): array
     {
-        $products = json_decode(file_get_contents(resource_path('routine-products.json')), true, flags: JSON_THROW_ON_ERROR);
+        $products = $this->products();
         $arabic = $routine['language'] === 'ar';
-        $skin = $this->skinPreference($profile, $analysis);
+        $selection = new RoutineSelection($profile, $analysis);
+        $candidates = [];
         $suggestions = [];
         foreach ($routine['recommendations'] as $suggestion) {
             $category = $this->category($suggestion['category']);
@@ -26,21 +68,14 @@ class RoutineCatalog
 
                 if (!isset($groups[$category])) {
                     [$label, $description, $instructions] = $this->copy($category, $arabic);
-                    $options = array_values(array_filter($products, fn ($product) => $product['category'] === $category));
-                    $rank = fn ($product) => $product['skin'] === $skin ? 0 : ($product['skin'] === 'neutral' ? 1 : 2);
-                    usort($options, fn ($a, $b) => $rank($a) <=> $rank($b));
-                    $matches = array_filter($options, fn ($product) => in_array($product['skin'], [$skin, 'neutral'], true));
-                    $choices = array_map(fn ($product) => [
-                        ...array_diff_key($product, array_flip(['skin', 'category'])),
-                        'description' => $description, 'instructions' => $instructions, 'ingredients' => '',
-                    ], array_slice($matches, 0, 3));
+                    $candidates[$category] = $selection->options($products, $category);
                     $groups[$category] = [
                         'category' => $label,
                         'reason' => $suggestions[$category]['reason'] ?? '',
                         'shoppingTip' => $suggestions[$category]['shoppingTip'] ?? '',
-                        'status' => count($choices) ? 'available' : 'empty',
+                        'status' => 'empty',
                         'periods' => [],
-                        'products' => $choices,
+                        'products' => [],
                     ];
                 }
                 if (!in_array($period, $groups[$category]['periods'], true)) {
@@ -49,6 +84,27 @@ class RoutineCatalog
             }
         }
 
+        $chosen = $selection->choose($candidates);
+        $total = array_sum(array_column($chosen, 'cost'));
+        foreach ($groups as $category => &$group) {
+            $group['overBudget'] = !isset($chosen[$category]) && !empty($candidates[$category]);
+            if (!isset($chosen[$category])) continue;
+            $group['status'] = 'available';
+            [, $description, $instructions] = $this->copy($category, $arabic);
+            $primary = $chosen[$category];
+            $brands = [];
+            foreach ([$primary, ...$candidates[$category]] as $option) {
+                if (isset($brands[$option['brand']])) continue;
+                if ($selection->budget !== null && $total - $primary['cost'] + $option['cost'] > $selection->budget) continue;
+                $brands[$option['brand']] = true;
+                $group['products'][] = [
+                    ...array_diff_key($option, array_flip(['skin', 'category', 'fit', 'cost', 'tags'])),
+                    'description' => $description, 'instructions' => $instructions, 'ingredients' => '',
+                ];
+                if (count($group['products']) === 3) break;
+            }
+        }
+        unset($group);
         return array_values($groups);
     }
 
@@ -63,20 +119,6 @@ class RoutineCatalog
         return $this->categories->category($label)
             ?? (preg_match('/face wash|cleanse|غسل الوجه|تنظيف|تنظیف/iu', $label) ? 'cleanser' : null)
             ?? (preg_match('/hydrat|ترطيب/iu', $label) ? 'moisturizer' : null);
-    }
-
-    private function skinPreference(array $profile, ?array $analysis): string
-    {
-        if (!preg_match('/rarely|نادرا|نادرًا/iu', $profile['sensitivity'] ?? '')) return 'neutral';
-
-        $type = ($analysis['usable'] ?? false) ? $analysis['skinType'] : '';
-        foreach ([$type, $profile['skinFeel'] ?? ''] as $label) {
-            if (preg_match('/combination|مختلط/iu', $label)) return 'neutral';
-            if (preg_match('/dry|tight|جاف|جفاف/iu', $label)) return 'dry';
-            if (preg_match('/oily|shiny|دهني|زيتي|لمعان/iu', $label)) return 'oily';
-        }
-
-        return 'neutral';
     }
 
     private function copy(string $category, bool $arabic): array

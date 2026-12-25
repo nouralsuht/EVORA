@@ -1,3 +1,4 @@
+import { LoadingProgress } from "@/components/loading-progress";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { useUser } from "@clerk/react";
@@ -54,7 +55,7 @@ function PlanCard({ code, name, limit, description, current, features, children 
 }
 
 export default function Plans() {
-  const { tr } = useI18n();
+  const { tr, lang } = useI18n();
   const { isSignedIn } = useUser();
   const { data, refetch } = useGetBeautySummary();
   const [busy, setBusy] = useState(false);
@@ -91,6 +92,7 @@ export default function Plans() {
 
   return (
     <Container>
+      <LoadingProgress compact pending={busy} success={false} pace={3500} ar={lang === "ar"} label={tr("Opening checkout…", "جارٍ فتح صفحة الدفع…")} />
       <PageHeader eyebrow={tr("LUMÉRA membership", "عضوية LUMÉRA")} title={tr("Find your", "اختاري")} em={tr("plan.", "خطتك.")} />
       {isSignedIn && <UsageMeter className="mb-6 max-w-md" />}
       {checkoutResult === "success" && (

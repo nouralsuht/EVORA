@@ -1,3 +1,4 @@
+import { LoadingProgress } from "@/components/loading-progress";
 import { useState } from "react";
 import { useAuth } from "@clerk/react";
 import { customFetch } from "@workspace/api-client-react";
@@ -22,7 +23,7 @@ export function ExperienceReview({ open, onClose, experience }: {
 }
 
 function ReviewContent({ onClose, experience }: Pick<Parameters<typeof ExperienceReview>[0], "onClose" | "experience">) {
-  const { tr } = useI18n();
+  const { tr, lang } = useI18n();
   const { getToken } = useAuth();
   const { toast } = useToast();
   const [rating, setRating] = useState(0);
@@ -55,6 +56,7 @@ function ReviewContent({ onClose, experience }: Pick<Parameters<typeof Experienc
 
   return (
     <DialogContent className="gap-5 overflow-hidden rounded-[1.75rem] border-[var(--rose)]/25 bg-card bg-[radial-gradient(ellipse_at_top,#d2a7c82b,transparent_65%)] px-5 py-7 text-center sm:max-w-md sm:px-8">
+      <LoadingProgress compact pending={pending} success={!error} delay={200} pace={1800} ar={lang === "ar"} label={tr("Sending…","جارٍ الإرسال…")} />
       <div className="space-y-2">
         <div className="mx-auto flex w-fit items-center gap-2 text-[var(--rose)]">
           <span className="w-5 border-t border-current opacity-40" aria-hidden="true" />

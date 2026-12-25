@@ -1,6 +1,7 @@
 <?php
  
 use App\Http\Controllers\AdminAuthController;
+use App\Http\Controllers\AdminProductController;
 use App\Http\Controllers\AdminCustomerController;
 use App\Http\Controllers\AdminOverviewController;
 use App\Http\Controllers\AdminAiUsageController;
@@ -11,6 +12,14 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\FeedbackController;
 
 Route::any('/__clerk/{path?}', ClerkProxyController::class)->where('path', '.*');
+Route::get('/catalog-images/{id}', [AdminProductController::class, 'image']);
+Route::middleware('auth:sanctum')->prefix('admin/products')->group(function () {
+    Route::get('/', [AdminProductController::class, 'index']);
+    Route::post('/', [AdminProductController::class, 'save']);
+    Route::post('/{id}', [AdminProductController::class, 'save']);
+    Route::delete('/{id}', [AdminProductController::class, 'archive']);
+    Route::post('/{id}/restore', [AdminProductController::class, 'archive']);
+});
 Route::get('/admin/customers', AdminCustomerController::class)->middleware('auth:sanctum');
 Route::match(['get', 'patch'], '/admin/ai-usage', AdminAiUsageController::class)->middleware('auth:sanctum');
 Route::post('/admin/ai-usage/plans', [AdminAiUsageController::class, 'createPlan'])->middleware('auth:sanctum');
@@ -36,6 +45,7 @@ Route::prefix('beauty')->group(function () {
     Route::post('/analyses', [Beauty::class, 'analyze']);
     Route::delete('/analyses/{id}', [Beauty::class, 'deleteRecord'])->whereNumber('id')->name('beauty.delete.analysis');
     Route::get('/products', [Beauty::class, 'products']);
+    Route::post('/products/catalog/{product}', [CatalogController::class, 'save']);
     Route::post('/products/read', [Beauty::class, 'readProduct']);
     Route::post('/products', [Beauty::class, 'saveProduct']);
     Route::put('/products/{id}', [Beauty::class, 'saveProduct'])->whereNumber('id');

@@ -1,3 +1,4 @@
+import { LoadingProgress } from "@/components/loading-progress";
 import { ExperienceReview } from "@/components/experience-review";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
@@ -19,6 +20,7 @@ import {
 import { Container } from "@/components/shell";
 import { PageHeader, SignInPrompt, Skel, UsageMeter, EmptyState, ErrorCard } from "@/components/brand";
 import { PhotoInput, AiConsent } from "@/components/photo-input";
+import { skinHeading } from "@/lib/skin-heading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -41,6 +43,7 @@ function Chip({ active, onClick, children, testId }: { active: boolean; onClick:
 }
 
 function AnalysisView({ a }: { a: SkinAnalysis }) {
+  const { title, reason } = skinHeading(a.skinType);
   const { tr, lang } = useI18n();
   const vis: Record<string, [string, string]> = {
     not_visible: [tr("Not visible", "غير ظاهر"), "bg-muted text-muted-foreground"],
@@ -60,7 +63,8 @@ function AnalysisView({ a }: { a: SkinAnalysis }) {
     <article className="rise rounded-[1.6rem] border bg-card p-7 md:p-9" data-testid={`card-analysis-${a.id}`}>
       <p className="text-xs text-muted-foreground">{formatDate(a.createdAt, lang)}</p>
       <p className="eyebrow mt-4">{tr("Cosmetic skin type", "نوع البشرة التجميلي")}</p>
-      <h3 className="font-display mt-1 text-3xl text-primary">{a.skinType}</h3>
+      <h3 className="font-display mt-1 text-3xl text-primary">{title}</h3>
+      {reason && <p className="mt-1 text-sm italic leading-relaxed text-muted-foreground">{reason}</p>}
       <p className="mt-4 text-[1.05rem] leading-relaxed">{a.summary}</p>
       {a.observations.length > 0 && (
         <div className="mt-7 grid gap-3 sm:grid-cols-2">
@@ -197,6 +201,7 @@ export default function Skin() {
 
   return (
     <Container>
+      <LoadingProgress pending={analyze.isPending} success={analyze.isSuccess && !!analyze.data?.usable} ar={lang === "ar"} label={tr("Analyzing your skin…", "جارٍ تحليل بشرتك…")} photo={analyze.variables?.data.image} />
       <PageHeader eyebrow={tr("Skin profile", "ملف البشرة")} title={tr("Let's get to know", "دعينا نتعرف على")} em={tr("your skin.", "بشرتك.")}>
         <UsageMeter className="min-w-[280px]" />
       </PageHeader>
@@ -226,8 +231,8 @@ export default function Skin() {
                 {step === 5 && (
                   <div className="space-y-6">
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <label className="text-sm text-primary">{tr("Budget (optional)", "الميزانية (اختياري)")}
-                        <Input data-testid="input-budget" maxLength={100} value={p.budget} onChange={(e) => set("budget", e.target.value)} placeholder={tr("e.g. drugstore, mid-range", "مثال: صيدلية، متوسطة")} className="mt-1.5 rounded-xl" />
+                      <label className="text-sm text-primary">{tr("Total routine budget (JOD, optional)", "ميزانية الروتين كاملًا بالدينار الأردني (اختياري)")}
+                        <Input data-testid="input-budget" inputMode="decimal" maxLength={100} value={p.budget} onChange={(e) => set("budget", e.target.value)} placeholder={tr("e.g. 30", "مثال ٣٠")} className="mt-1.5 rounded-xl" />
                       </label>
                       <label className="text-sm text-primary">{tr("Country (optional)", "الدولة (اختياري)")}
                         <Input data-testid="input-country" maxLength={100} value={p.country} onChange={(e) => set("country", e.target.value)} placeholder={tr("Helps with what is easy to find", "تساعد في معرفة المتوفر")} className="mt-1.5 rounded-xl" />
@@ -277,7 +282,7 @@ export default function Skin() {
                 <div className="rounded-[1.8rem] border bg-card p-6 md:p-9">
                   <p className="eyebrow">{tr("Optional photo reading", "قراءة اختيارية بالصورة")}</p>
                   <h2 className="font-display mt-2 text-3xl text-primary">{tr("A closer, honest look.", "نظرة أقرب وصادقة.")}</h2>
-                  <p className="mt-2 max-w-lg text-sm text-muted-foreground">{tr("Bare face, soft daylight, facing the camera. The image is compressed on your device, sent once for this reading, and never stored.", "وجه دون مكياج، ضوء نهاري هادئ، مواجهة الكاميرا. تُضغط الصورة على جهازك وتُرسل مرة واحدة ولا تُحفظ.")}</p>
+                  <p className="mt-2 max-w-lg text-sm text-muted-foreground">{tr("Bare face, soft daylight, facing the camera. The image is compressed on your device, sent to the configured AI provider for analysis, and saved with successful readings in your history.", "وجه دون مكياج، ضوء نهاري هادئ، مواجهة الكاميرا. تُضغط الصورة على جهازك وتُرسل إلى مزوّد الذكاء الاصطناعي للتحليل، وتُحفظ مع التحليل الناجح في سجلك.")}</p>
                   <div className="mt-6 space-y-5">
                     <PhotoInput value={photo} onChange={setPhoto} label={tr("Your photo", "صورتك")} testId="skin-photo" />
                     <AiConsent checked={consent} onChange={setConsent} testId="skin" savesPhoto />
@@ -290,7 +295,6 @@ export default function Skin() {
                   </div>
                 </div>
               )}
-              {analyze.isPending && <Skel className="h-64" />}
               {result && <AnalysisView a={result} />}
             </section>
           )}
@@ -308,7 +312,7 @@ export default function Skin() {
                 <div className="flex items-start justify-between gap-3">
                   <button type="button" className="min-w-0 flex-1 cursor-pointer text-start hover:underline focus-visible:outline-primary" aria-haspopup="dialog" onClick={() => setSavedAnalysis(a)} data-testid={`button-view-analysis-${a.id}`}>
                     <p className="text-xs text-muted-foreground">{formatDate(a.createdAt, lang)}</p>
-                    <p className="font-display text-lg text-primary">{a.usable ? a.skinType : tr("Retake requested", "طُلبت إعادة التصوير")}</p>
+                    <p className="font-display text-lg text-primary">{a.usable ? skinHeading(a.skinType).title : tr("Retake requested", "طُلبت إعادة التصوير")}</p>
                     <p className="line-clamp-2 text-xs text-muted-foreground">{a.summary}</p>
                   </button>
                   <AlertDialog>
