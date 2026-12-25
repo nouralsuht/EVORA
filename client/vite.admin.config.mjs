@@ -11,7 +11,7 @@ export default defineConfig({
     emptyOutDir: true,
     copyPublicDir: false,
     rollupOptions: {
-      input: fileURLToPath(new URL("./src/admin/main.tsx", import.meta.url)),
+      input: fileURLToPath(new URL("./src/admin/main.jsx", import.meta.url)),
     },
   },
 });

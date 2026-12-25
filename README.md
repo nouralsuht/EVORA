@@ -6,7 +6,7 @@
 
 <p align="center">
   <img alt="React" src="https://img.shields.io/badge/React-75485D?style=flat-square&amp;logo=react&amp;logoColor=FFFFFF">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5B3B50?style=flat-square&amp;logo=typescript&amp;logoColor=FFFFFF">
+  <img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-5B3B50?style=flat-square&amp;logo=javascript&amp;logoColor=FFFFFF">
   <img alt="Laravel" src="https://img.shields.io/badge/Laravel-75485D?style=flat-square&amp;logo=laravel&amp;logoColor=FFFFFF">
   <img alt="MySQL" src="https://img.shields.io/badge/MySQL-EACDD5?style=flat-square&amp;logo=mysql&amp;logoColor=392637">
   <img alt="MediaPipe" src="https://img.shields.io/badge/MediaPipe-EACDD5?style=flat-square&amp;logo=mediapipe&amp;logoColor=392637">
@@ -30,7 +30,7 @@ LUMERA is a full-stack beauty application that combines photo-based skincare ins
 
 | Area | Technologies |
 | --- | --- |
-| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Frontend | React, JavaScript (JSX), Vite, Tailwind CSS |
 | Backend | Laravel 13, PHP, REST API |
 | Database | MySQL |
 | Authentication | Clerk for customer sign-in, Laravel Sanctum for admin API access |
@@ -170,6 +170,10 @@ npm run dev
 ```
 
 If PowerShell blocks `npm.ps1`, use `npm.cmd run dev`. Stop each server with Ctrl+C. After pulling new migrations, run `php artisan migrate` in `server/`.
+
+### Frontend checks
+
+From `client/`, run `npm test` for the JavaScript tests and `npm run build` to build both React interfaces.
 
 ### Optional admin access
 
