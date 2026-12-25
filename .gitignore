@@ -1,11 +1,11 @@
 .local/mysql/
-/server/vendor/
-/server/.env
-/server/storage/logs/*
-/server/storage/framework/cache/data/*
-/server/storage/framework/sessions/*
-/server/storage/framework/views/*
-/server/bootstrap/cache/*.php
+/backend/vendor/
+/backend/.env
+/backend/storage/logs/*
+/backend/storage/framework/cache/data/*
+/backend/storage/framework/sessions/*
+/backend/storage/framework/views/*
+/backend/bootstrap/cache/*.php
 # See https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
 
 # compiled output

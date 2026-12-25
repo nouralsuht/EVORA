@@ -1,7 +1,7 @@
 <h1 align="center">LUMERA · AI Beauty &amp; Skincare</h1>
 
 <p align="center">
-  <img src="client/public/images/hero-after-wide.webp" alt="LUMERA virtual makeup and skincare preview" width="850">
+  <img src="frontend/public/images/hero-after-wide.webp" alt="LUMERA virtual makeup and skincare preview" width="850">
 </p>
 
 <p align="center">
@@ -36,11 +36,11 @@ LUMERA is a full-stack beauty application that combines photo-based skincare ins
 | Authentication | Clerk for customer sign-in, Laravel Sanctum for admin API access |
 | Image processing | MediaPipe and Canvas for makeup, a configured vision model for AI analysis |
 
-The customer and admin interfaces use React in `client/`. Laravel lives in `server/` and serves the admin entry page and APIs.
+The customer and admin interfaces use React in `frontend/`. Laravel lives in `backend/` and serves the admin entry page and APIs.
 
 ## Run locally
 
-These steps use **Windows PowerShell** and a fresh GitHub checkout. The project has two apps. Laravel runs from `server/` and Vite runs from `client/`. Keep both terminals open while developing.
+These steps use **Windows PowerShell** and a fresh GitHub checkout. The project has two apps. Laravel runs from `backend/` and Vite runs from `frontend/`. Keep both terminals open while developing.
 
 | Service | Fresh checkout |
 | --- | --- |
@@ -53,7 +53,7 @@ Already set up? Skip to [daily startup](#daily-startup).
 ### 1. Install the prerequisites
 
 - Git, PHP **8.4.1+** within PHP 8.x, Composer 2 and MySQL. If you use XAMPP, start MySQL. Apache is optional. Check the PHP version in your terminal because XAMPP may bundle an older PHP.
-- Node.js **22.12+** and pnpm **10.34.9**. The client uses pnpm workspaces and a shared dependency catalog.
+- Node.js **22.12+** and pnpm **10.34.9**. The frontend uses pnpm workspaces and a shared dependency catalog.
 - A [Clerk development application](https://dashboard.clerk.com/) with a publishable key and a secret key from the same application. The React app checks for a publishable key at startup.
 
 Check your tools. Run the npm install line once if you need the pinned pnpm version.
@@ -77,7 +77,7 @@ git clone https://github.com/nouralsuht/LUMERA-AI-Beauty-and-Skincare.git
 cd LUMERA-AI-Beauty-and-Skincare
 ```
 
-If you downloaded a ZIP, extract it first. Open the folder containing `client`, `server` and this README in VS Code. This is the repository root for all new terminals below.
+If you downloaded a ZIP, extract it first. Open the folder containing `frontend`, `backend` and this README in VS Code. This is the repository root for all new terminals below.
 
 ### 3. Create an empty database
 
@@ -94,13 +94,13 @@ Use a local MySQL account with access to this database. Laravel migrations creat
 In **terminal 1**, from the repository root, run the following once on a fresh checkout. Preserve any existing `.env` and application key when updating an existing installation.
 
 ```powershell
-cd server
+cd backend
 Copy-Item .env.example .env
 composer install
 php artisan key:generate
 ```
 
-Edit **`server/.env`**. Keep the generated `APP_KEY`. Replace the SQLite setting, uncomment the database fields and add any missing lines below. Replace the three placeholders with your own values. Use `DB_PASSWORD=` only if the local account actually has an empty password.
+Edit **`backend/.env`**. Keep the generated `APP_KEY`. Replace the SQLite setting, uncomment the database fields and add any missing lines below. Replace the three placeholders with your own values. Use `DB_PASSWORD=` only if the local account actually has an empty password.
 
 ```dotenv
 APP_URL=http://127.0.0.1:8027
@@ -115,7 +115,7 @@ DB_PASSWORD="your_mysql_password"
 CLERK_SECRET_KEY=your_clerk_secret_key
 ```
 
-Save the file, then run these commands from `server/`.
+Save the file, then run these commands from `backend/`.
 
 ```powershell
 php artisan config:clear
@@ -130,26 +130,26 @@ Check [API health](http://127.0.0.1:8027/api/healthz). Expect `{"status":"ok"}`.
 In **terminal 2**, from the repository root, run the following.
 
 ```powershell
-cd client
+cd frontend
 pnpm.cmd install --frozen-lockfile
 ```
 
-Create **`client/.env.local`** with your Clerk publishable key.
+Create **`frontend/.env.local`** with your Clerk publishable key.
 
 ```dotenv
 VITE_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
 ```
 
-Keep secret keys in `server/.env`. Values prefixed with `VITE_` are visible to browsers. Keep both local environment files out of Git.
+Keep secret keys in `backend/.env`. Values prefixed with `VITE_` are visible to browsers. Keep both local environment files out of Git.
 
-From `client/`, run the following.
+From `frontend/`, run the following.
 
 ```powershell
 pnpm.cmd run build:admin
 npm.cmd run dev
 ```
 
-Open the [customer app](http://127.0.0.1:5181) and sign up using Clerk. Check [API health through Vite](http://127.0.0.1:5181/api/healthz) to verify the proxy. Rebuild the admin interface after changing its source. Laravel loads the generated files from `server/public/admin-assets/`.
+Open the [customer app](http://127.0.0.1:5181) and sign up using Clerk. Check [API health through Vite](http://127.0.0.1:5181/api/healthz) to verify the proxy. Rebuild the admin interface after changing its source. Laravel loads the generated files from `backend/public/admin-assets/`.
 
 ### Daily startup
 
@@ -158,29 +158,29 @@ Start MySQL and open two terminals at the repository root.
 **Terminal 1 — Laravel**
 
 ```powershell
-cd server
+cd backend
 php artisan serve
 ```
 
 **Terminal 2 — React**
 
 ```powershell
-cd client
+cd frontend
 npm run dev
 ```
 
-If PowerShell blocks `npm.ps1`, use `npm.cmd run dev`. Stop each server with Ctrl+C. After pulling new migrations, run `php artisan migrate` in `server/`.
+If PowerShell blocks `npm.ps1`, use `npm.cmd run dev`. Stop each server with Ctrl+C. After pulling new migrations, run `php artisan migrate` in `backend/`.
 
 ### Frontend checks
 
-From `client/`, run `npm test` for the JavaScript tests and `npm run build` to build both React interfaces.
+From `frontend/`, run `npm test` for the JavaScript tests and `npm run build` to build both React interfaces.
 
 ### Optional admin access
 
 The [admin dashboard](http://127.0.0.1:8027/admin/login) uses a Laravel user with the `admin` role. Customer sign-up uses Clerk. To create a new local admin, open a third terminal at the repository root.
 
 ```powershell
-cd server
+cd backend
 php artisan tinker
 ```
 
@@ -201,21 +201,21 @@ The User model hashes the password on assignment. Use the email and generated pa
 
 ### Optional integrations
 
-Configure these in `server/.env` and restart Laravel after changes.
+Configure these in `backend/.env` and restart Laravel after changes.
 
 | Feature | Configuration |
 | --- | --- |
 | AI label reading, routines and skin analysis | Set `NVIDIA_API_KEY` or both `AI_INTEGRATIONS_OPENAI_API_KEY` and `AI_INTEGRATIONS_OPENAI_BASE_URL`. NVIDIA takes priority when both are configured. |
 | Gemini skin analysis | Setting `GEMINI_API_KEY` sends submitted skin photos and questionnaires to Google for this feature. A failed request is not retried with a different provider. Other AI features still use the provider above. |
 | Premium subscriptions | Configure Stripe test values in `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PREMIUM_PRICE`. |
-| Routine reminder emails | Configure a mail provider and run `php artisan schedule:work` in another terminal under `server/`. The default log mailer writes locally. |
+| Routine reminder emails | Configure a mail provider and run `php artisan schedule:work` in another terminal under `backend/`. The default log mailer writes locally. |
 
 ### Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
-| API works directly but fails through Vite | The default Vite target is port 8027. If Laravel uses 8026, set `$env:LUMERA_LOCAL_API_URL = 'http://127.0.0.1:8026'` in the client PowerShell terminal **before** starting Vite. Match `APP_URL` and `SERVER_PORT` to Laravel. Existing VS Code workspaces may already set both port overrides. |
+| API works directly but fails through Vite | The default Vite target is port 8027. If Laravel uses 8026, set `$env:LUMERA_LOCAL_API_URL = 'http://127.0.0.1:8026'` in the frontend PowerShell terminal **before** starting Vite. Match `APP_URL` and `SERVER_PORT` to Laravel. Existing VS Code workspaces may already set both port overrides. |
 | Composer reports an old PHP version | Run `where.exe php` and `php -v`. Put PHP 8.4.1+ first on PATH and reopen the terminal. |
-| Database driver missing or access denied | Check `php -m` for `pdo_mysql`, the running MySQL port and the account in `server/.env`. Run `php artisan config:clear` and retry migrations. |
-| Missing Clerk key or sign-in fails | Check both keys belong to the same Clerk app. Restart Vite after changing `client/.env.local`. |
-| Admin Vite manifest missing | Run `pnpm.cmd run build:admin` in `client/`, then open `/admin/login` on the Laravel port. |
+| Database driver missing or access denied | Check `php -m` for `pdo_mysql`, the running MySQL port and the account in `backend/.env`. Run `php artisan config:clear` and retry migrations. |
+| Missing Clerk key or sign-in fails | Check both keys belong to the same Clerk app. Restart Vite after changing `frontend/.env.local`. |
+| Admin Vite manifest missing | Run `pnpm.cmd run build:admin` in `frontend/`, then open `/admin/login` on the Laravel port. |
