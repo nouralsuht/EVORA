@@ -745,3 +745,7 @@ div:has(> .landing-nav) { background: #fff }
   0%,100% {opacity:0}
   40%,70% {opacity:.85}
 }
+
+/* Hide only the page scrollbar, keeping scrollable panels accessible. */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }

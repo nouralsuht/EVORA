@@ -446,3 +446,7 @@ h1, h2, .admin-brand, .sidebar-identity, .stats-grid strong { font-family: var(-
 .dark .experience-card-stars {color: #b2a58d}
 .dark .experience-card-stars::after {color: #ffcf64}
 .dark #admin-login-form input:focus-visible {outline-color: var(--accent)}
+
+/* Hide only the page scrollbar, keeping scrollable panels accessible. */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
