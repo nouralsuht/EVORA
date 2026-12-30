@@ -195,7 +195,7 @@ class AdminOverviewController
             ->selectRaw("CASE WHEN stripe.status = 'active' THEN 'premium' ELSE COALESCE(membership.plan, 'free') END AS plan_code, COUNT(*) AS total")
             ->groupBy('plan_code')->pluck('total', 'plan_code');
 
-        $plans = ['free' => 'Free', 'premium' => 'Premium']
+        $plans = ['free' => 'Free', 'plus' => 'Plus', 'premium' => 'Premium']
             + BeautyPlan::query()->orderBy('name')->pluck('name', 'code')->all();
 
         $result = [];

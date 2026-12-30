@@ -1,7 +1,8 @@
-import { useState } from "react";
+import "./footer.css";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useUser } from "@/customer";
-import { Menu, LogOut, Settings as SettingsIcon, X, Languages } from "lucide-react";
+import { ArrowUpRight, Menu, LogOut, Settings as SettingsIcon, X, Languages } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -58,7 +59,7 @@ function UserMenu() {
         <button
           type="button"
           data-testid="button-user-menu"
-          className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-[var(--orchid)] to-[var(--rose)] text-xs font-semibold text-white ring-2 ring-[#eacdd5] dark:ring-border"
+          className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-[var(--orchid)] to-[var(--rose)] text-xs font-semibold text-white ring-2 ring-[#ebd6aa] dark:ring-border"
         >
           {user.avatar ? (
             <img src={user.avatar} alt="" className="h-full w-full object-cover" />
@@ -89,50 +90,106 @@ function UserMenu() {
   );
 }
 export function Shell({ children }) {
-  const nav = useNav();
+  const appNav = useNav();
   const [location] = useLocation();
   const { isSignedIn, user } = useUser();
   const { tr } = useI18n();
   const [open, setOpen] = useState(false);
+  const guestHome = location === "/" && !isSignedIn;
+  const [section, setSection] = useState("#home");
+  useEffect(() => {
+    if (!guestHome) return;
+    const update = () => {
+      const marker = Math.max(90, window.innerHeight * 0.32);
+      let current = "#home";
+      for (const el of document.querySelectorAll("main #home, main #discover, main #how-it-works, main [data-nav-section]")) {
+        if (el.getBoundingClientRect().top > marker) break;
+        current = "#" + (el.dataset.navSection || el.id);
+      }
+      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2 && document.getElementById("plans")) {
+        current = "#plans";
+      }
+      setSection(current);
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(document.body);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [guestHome]);
+  const currentHref = guestHome ? section : location;
+  const links = useRef(null);
+  useLayoutEffect(() => {
+    const bar = links.current;
+    if (!bar) return;
+    const selected = bar.querySelector('a[aria-current]');
+    if (!selected) { bar.style.setProperty("--pill-width", "0px"); return; }
+    const place = () => {
+      if (!bar.offsetWidth) return;
+      bar.style.setProperty("--pill-x", selected.offsetLeft + "px");
+      bar.style.setProperty("--pill-width", selected.offsetWidth + "px");
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(bar);
+    bar.querySelectorAll("a").forEach(link => observer.observe(link));
+    return () => observer.disconnect();
+  }, [guestHome, currentHref, tr]);
+  const nav = guestHome ? [
+    { href: "#home", label: tr("Home", "الرئيسية") },
+    { href: "#discover", label: tr("Features", "المزايا") },
+    { href: "#how-it-works", label: tr("How It Works", "كيف يعمل") },
+    { href: "#plans", label: tr("Plans", "الخطط") },
+  ] : appNav;
+  const NavLink = guestHome ? "a" : Link;
   const isAuthPage = location.startsWith("/sign-in") || location.startsWith("/sign-up");
   return (
-    <div className="min-h-[100dvh] bg-background">
+    <div className={cn("min-h-[100dvh] bg-background", location !== "/" && "evora-inner")}>
       <header
         className={cn(
           "sticky top-0 z-40",
-          location === "/" ? "landing-nav" : "glass border-b border-border/80",
+          "landing-nav",
         )}
       >
-        <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-6 px-5 md:px-8">
-          <Link href="/" data-testid="link-home" aria-label="LUMÉRA">
+        <div className={cn("mx-auto flex h-16 items-center gap-6 px-5", guestHome ? "max-w-[1440px] sm:px-10 xl:px-16" : "max-w-[1280px] md:px-8")}>
+          <Link href="/" data-testid="link-home" aria-label="EVORA">
             <Logo />
           </Link>
           {!isAuthPage && (
-            <nav className="hidden flex-1 items-center gap-1 lg:flex" aria-label={tr("Main", "الرئيسية")}>
+            <nav ref={links} className={cn("landing-links hidden flex-1 items-center justify-center gap-1 lg:flex", guestHome && "min-[880px]:flex")} aria-label={tr("Main", "الرئيسية")}>
               {nav.map((n) => {
-                const active = location === n.href;
+                const active = currentHref === n.href;
                 return (
-                  <Link
+                  <NavLink
                     key={n.href}
                     href={n.href}
+                    aria-current={active ? (guestHome ? "location" : "page") : undefined}
                     data-testid={`link-nav-${n.href.slice(1)}`}
                     className={cn(
                       "relative rounded-full px-3.5 py-2 text-sm transition",
-                      active
+                      !guestHome && active
                         ? "bg-primary text-primary-foreground"
                         : "text-muted-foreground hover:bg-secondary hover:text-primary",
                     )}
                   >
                     {n.label}
-                  </Link>
+                  </NavLink>
                 );
               })}
             </nav>
           )}
           <div className="ms-auto flex items-center gap-2">
             {isSignedIn && user && <NotificationBell key={user.id} userId={user.id} />}
-            <ThemeToggle />
-            <LangToggle />
+            <div className={guestHome ? "flex items-center" : "contents"}>
+              <ThemeToggle className={guestHome && "border-0 hover:bg-secondary"} />
+              {guestHome && <span className="h-4 w-px bg-primary/20" />}
+              <LangToggle className={guestHome && "border-0 px-2.5 hover:bg-secondary"} />
+            </div>
             {isSignedIn ? (
               <UserMenu />
             ) : (
@@ -141,16 +198,17 @@ export function Shell({ children }) {
                   <Link
                     href="/sign-in"
                     data-testid="link-sign-in"
-                    className="hidden px-2 text-sm font-medium text-primary sm:inline"
+                    className={cn("hidden text-sm font-medium text-primary", guestHome ? "h-10 items-center px-2.5 hover:underline sm:inline-flex" : "px-2 sm:inline")}
                   >
                     {tr("Log in", "دخول")}
                   </Link>
                   <Link
                     href="/sign-up"
                     data-testid="link-sign-up"
-                    className="hidden h-9 items-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-[var(--orchid)] sm:inline-flex"
+                    className={cn("hidden items-center bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-[var(--orchid)] sm:inline-flex", guestHome ? "h-10 gap-2 rounded-full px-[18px] shadow-sm" : "h-9 rounded-full")}
                   >
                     {tr("Get started", "ابدئي الآن")}
+                    {guestHome && <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />}
                   </Link>
                 </>
               )
@@ -158,7 +216,7 @@ export function Shell({ children }) {
             {!isAuthPage && (
               <button
                 type="button"
-                className="grid h-9 w-9 place-items-center rounded-full border border-primary/15 text-primary lg:hidden"
+                className={cn("grid h-9 w-9 place-items-center rounded-full border border-primary/15 text-primary lg:hidden", guestHome && "size-10 bg-primary text-primary-foreground min-[880px]:hidden")}
                 onClick={() => setOpen((o) => !o)}
                 aria-expanded={open}
                 data-testid="button-mobile-menu"
@@ -170,35 +228,37 @@ export function Shell({ children }) {
           </div>
         </div>
         {open && (
-          <nav className="rise border-t border-border px-5 pb-5 pt-3 lg:hidden">
-            {[...nav, { href: "/settings", label: tr("Settings", "الإعدادات") }].map((n) => (
-              <Link
+          <nav className={cn("rise border-t border-border px-5 pb-5 pt-3 lg:hidden", guestHome && "min-[880px]:hidden")}>
+            {(guestHome ? nav : [...nav, { href: "/settings", label: tr("Settings", "الإعدادات") }]).map((n) => (
+              <NavLink
                 key={n.href}
                 href={n.href}
+                aria-current={currentHref === n.href ? (guestHome ? "location" : "page") : undefined}
                 onClick={() => setOpen(false)}
                 className={cn(
                   "block rounded-xl px-3 py-3 font-display text-xl",
-                  location === n.href ? "bg-secondary text-primary" : "text-primary/80",
+                  currentHref === n.href ? "bg-secondary text-primary" : "text-primary/80",
                 )}
               >
                 {n.label}
-              </Link>
+              </NavLink>
             ))}
             {!isSignedIn && (
               <div className="mt-3 flex gap-2">
                 <Link
                   href="/sign-in"
                   onClick={() => setOpen(false)}
-                  className="flex-1 rounded-full border border-primary/20 py-2.5 text-center text-sm text-primary"
+                  className="flex-1 in-[.landing-nav]:border-0 rounded-full border border-primary/20 py-2.5 text-center text-sm text-primary"
                 >
                   {tr("Log in", "دخول")}
                 </Link>
                 <Link
                   href="/sign-up"
                   onClick={() => setOpen(false)}
-                  className="flex-1 rounded-full bg-primary py-2.5 text-center text-sm text-primary-foreground"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-primary py-2.5 text-center text-sm text-primary-foreground"
                 >
                   {tr("Get started", "ابدئي الآن")}
+                  {guestHome && <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />}
                 </Link>
               </div>
             )}
@@ -206,31 +266,57 @@ export function Shell({ children }) {
         )}
       </header>
       <main>{children}</main>
-      <footer className="mt-24 border-t border-border bg-[#f8f0f3]/60 dark:bg-card">
-        <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-5 py-10 md:flex-row md:items-center md:justify-between md:px-8">
-          <div>
-            <Logo />
-            <p className="mt-2 max-w-sm text-xs leading-relaxed text-muted-foreground">
-              {tr(
-                "Cosmetic guidance only, never a medical diagnosis. Photos are not stored. Makeup studio runs on your device.",
-                "إرشادات تجميلية فقط، وليست تشخيصًا طبيًا. لا تُحفظ الصور. يعمل استوديو المكياج على جهازك.",
-              )}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-            <Link href="/studio" className="hover:text-primary">
-              {tr("Makeup studio", "استوديو المكياج")}
-            </Link>
-            <Link href="/plans" className="hover:text-primary">
-              {tr("Plans", "الخطط")}
-            </Link>
-            <Link href="/settings" className="hover:text-primary">
-              {tr("Privacy & data", "الخصوصية والبيانات")}
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter signedIn={isSignedIn} home={location === "/"} />
     </div>
+  );
+}
+function SiteFooter({ signedIn, home }) {
+  const { tr } = useI18n();
+  const groups = [
+    [tr("Explore", "استكشفي"), [
+      ["/skin", tr("Skin analysis", "تحليل البشرة")],
+      ["/studio", tr("Makeup studio", "استوديو المكياج")],
+      ["/products", tr("My shelf", "رفّي")],
+      ["/routine", tr("My routine", "روتيني")],
+    ]],
+    [tr("Account", "الحساب"), [
+      ...(signedIn ? [["/dashboard", tr("Overview", "نظرة عامة")]] : [
+        ["/sign-in", tr("Sign in", "تسجيل الدخول")],
+        ["/sign-up", tr("Create account", "إنشاء حساب")],
+      ]),
+      [home ? "#plans" : "/plans", tr("Plans", "الخطط")],
+      ["/settings", tr("Settings", "الإعدادات")],
+    ]],
+    [tr("Support", "المساعدة"), [
+      ["/settings#feedback", tr("Send feedback", "شاركي رأيك")],
+      ["/settings#privacy", tr("Privacy & data", "الخصوصية والبيانات")],
+    ]],
+  ];
+  return (
+    <footer className="site-footer">
+      <div className="footer-grid">
+        <div>
+          <a href="/" aria-label={tr("EVORA home", "الرئيسية")}>
+            <img width="2172" height="724" src={import.meta.env.BASE_URL + "evora-ivory.svg"} alt="EVORA" />
+          </a>
+          <p>{tr("Explore your skin, try makeup and build a routine around the products you own.", "تعرّفي على بشرتك، وجرّبي المكياج، وابني روتينك بالمنتجات اللي عندك.")}</p>
+        </div>
+        {groups.map(([title, items]) => (
+          <nav key={title} aria-label={title}>
+            <h2>{title}</h2>
+            {items.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
+          </nav>
+        ))}
+        <button type="button" aria-label={tr("Back to top", "العودة للأعلى")}
+          onClick={() => window.scrollTo({top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"})}>
+          <ArrowUpRight size={21} className="-rotate-45" aria-hidden="true" />
+        </button>
+      </div>
+      <div className="footer-legal">
+        <span dir="ltr">© {new Date().getFullYear()} EVORA</span>
+        <span>{tr("Cosmetic guidance only, never a medical diagnosis. Makeup studio runs on your device.", "إرشادات تجميلية فقط، وليست تشخيصًا طبيًا. يعمل استوديو المكياج على جهازك.")}</span>
+      </div>
+    </footer>
   );
 }
 export function Container({ children, className }) {

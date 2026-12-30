@@ -19,7 +19,7 @@ import {
   AlarmClock,
   Sun,
   Moon,
-  Settings2,
+
 } from "lucide-react";
 import {
   useGetBeautyReminders,
@@ -29,7 +29,7 @@ import {
 } from "@workspace/api-client-react";
 import { Container } from "@/components/shell";
 import { ThemeChooser } from "@/components/theme-toggle";
-import { SignInPrompt, Skel, ErrorCard } from "@/components/brand";
+import { PageHeader, SignInPrompt, Skel, ErrorCard } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -51,6 +51,10 @@ import { apiErrorMessage, invalidateBeauty } from "@/utils/api-helpers";
 import { buildIcs, reminderDays } from "@/utils/reminders";
 const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 export default function Settings() {
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id === "privacy" || id === "feedback") document.getElementById(id)?.scrollIntoView();
+  }, []);
   const [reviewOpen, setReviewOpen] = useState(false);
   const { tr, lang, setLang } = useI18n();
   const { isSignedIn, user, deleteAccount } = useUser();
@@ -138,8 +142,8 @@ export default function Settings() {
     const ics = buildIcs(
       { ...r, timezone: tz() },
       {
-        morning: tr("LUMÉRA morning routine", "روتين LUMÉRA الصباحي"),
-        evening: tr("LUMÉRA evening routine", "روتين LUMÉRA المسائي"),
+        morning: tr("EVORA morning routine", "روتين EVORA الصباحي"),
+        evening: tr("EVORA evening routine", "روتين EVORA المسائي"),
         water: tr("Drink some water", "اشربي بعض الماء"),
       },
     );
@@ -170,20 +174,7 @@ export default function Settings() {
         pace={1800}
         delay={200}
       />
-      <header className="mb-6 rounded-[2rem] border border-[var(--rose)]/25 bg-gradient-to-br from-[var(--rose)]/15 via-card to-[var(--orchid)]/15 px-6 py-7 sm:px-9 sm:py-9">
-        <div className="flex items-center gap-3">
-          <Settings2 className="h-6 w-6 text-[var(--rose)]" aria-hidden="true" />
-          <h1 className="font-display text-4xl leading-tight text-primary sm:text-5xl">
-            {tr("Settings", "الإعدادات")}
-          </h1>
-        </div>
-        <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-          {tr(
-            "Manage your routine, preferences, and account data.",
-            "تحكّمي بروتينك وتفضيلاتك وبيانات حسابك.",
-          )}
-        </p>
-      </header>
+      <PageHeader title={tr("Your", "إعدادات")} em={tr("settings", "حسابك")} />
       <div className="grid items-start gap-5 md:grid-cols-[12rem_minmax(0,1fr)] lg:grid-cols-[14rem_minmax(0,1fr)]">
         <nav
           aria-label={tr("Settings sections", "أقسام الإعدادات")}
@@ -421,8 +412,7 @@ export default function Settings() {
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 {tr(
-                  "Light, dark, or follow your device. Saved on this browser.",
-                  "فاتح أو داكن أو حسب إعداد جهازك. يُحفظ في هذا المتصفح.",
+                  "Saved in this browser.", "يُحفظ الاختيار في هذا المتصفح.",
                 )}
               </p>
               <ThemeChooser />
@@ -524,8 +514,8 @@ export default function Settings() {
             <ul className="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground">
               <li>
                 {tr(
-                  "Photos for skin or label readings are compressed on your device, and sent with your consent to the configured AI provider. Skin readings may use Google Gemini. LUMÉRA saves successful skin photos with your readings until you delete them. Label photos are not saved.",
-                  "تُضغط صور البشرة أو الملصقات على جهازك وتُرسل بموافقتك إلى مزوّد الذكاء الاصطناعي المحدد. قد يستخدم تحليل البشرة Google Gemini. تُحفظ صور البشرة مع التحليلات الناجحة حتى حذفها، ولا تُحفظ صور الملصقات.",
+                  "Photos are compressed on your device and sent with consent to the AI provider, which may be Google Gemini. Skin photos stay with successful readings. Saving a scanned product keeps a small front photo until you delete the product. Back photos are not saved.",
+                  "تُضغط الصور على جهازك وتُرسل بموافقتك إلى مزوّد الذكاء الاصطناعي، وقد يكون Google Gemini. تُحفظ صور البشرة مع التحليلات الناجحة. عند حفظ منتج ممسوح نحتفظ بصورة أمامية مصغّرة حتى حذفه، ولا نحفظ الصورة الخلفية.",
                 )}
               </li>
               <li>
@@ -542,8 +532,8 @@ export default function Settings() {
               </li>
               <li>
                 {tr(
-                  "LUMÉRA offers cosmetic guidance, not medical diagnosis.",
-                  "تقدم LUMÉRA إرشادات تجميلية وليست تشخيصًا طبيًا.",
+                  "EVORA offers cosmetic guidance, not medical diagnosis.",
+                  "تقدم EVORA إرشادات تجميلية وليست تشخيصًا طبيًا.",
                 )}
               </li>
             </ul>

@@ -1,55 +1,150 @@
-import { useState } from "react";
+import { Membership } from "./plans";
+import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import "./landing.css";
 import { Link } from "wouter";
 import {
   ArrowUpRight,
   Bell,
   CalendarDays,
-  Sparkle,
   Sun,
   Moon,
-  ShieldCheck,
-  Camera,
-  ScanLine,
-  Layers,
 } from "lucide-react";
 import { useI18n } from "@/utils/i18n";
-const img = (n) => `${import.meta.env.BASE_URL}images/${n}.webp`;
-function Compare({ before, after, beforeAlt, afterAlt, note }) {
+const img = (n) => `${import.meta.env.BASE_URL}images/editorial/${n}.jpg`;
+function Word({ progress, start, end, children }) {
+  const opacity = useTransform(progress, [start, end], [.66, 1]);
+  return <motion.span style={{ opacity }}>{children} </motion.span>;
+}
+
+function useEntranceMotion() {
+  const root = useRef(null);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (reduced || !window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.target.matches(".membership-grid article")) {
+          entry.target.classList.toggle("plan-enter", entry.isIntersecting);
+          continue;
+        }
+        if (!entry.isIntersecting) continue;
+        const node = entry.target;
+        observer.unobserve(node);
+        const delay = Math.min(4, Array.from(node.parentElement.children).indexOf(node));
+        node.animate([
+          { opacity: 0, transform: "translateY(24px)" },
+          { opacity: 1, transform: "translateY(0)" }
+        ], { duration: 760, delay: delay * 65, easing: "cubic-bezier(.2,.75,.25,1)", fill: "backwards" });
+      }
+    }, { rootMargin: "0px 0px -4% 0px" });
+    root.current.querySelectorAll("h2, .feature-row, .look-choice, #how-it-works li, .ritual-copy h3, .ritual-copy li, .membership-grid article").forEach(node => observer.observe(node));
+    return () => observer.disconnect();
+  }, [reduced]);
+  return root;
+}
+
+function HeadlineLine({ text, delay }) {
+  const reduced = useReducedMotion();
+  if (reduced) return text;
+  // Animate whole Arabic words so the letters remain connected.
+  const arabic = /[؀-ۿ]/.test(text);
+  return <span aria-hidden="true">{(arabic ? text.split(" ") : Array.from(text)).map((part,i) => (
+    <motion.span key={i} style={{display:"inline-block"}}
+      initial={{ opacity: 0, y:"24%" }} animate={{ opacity:1, y:0 }}
+      transition={{ delay:delay + i * (arabic ? .09 : .026), duration:.68, ease:[.2,.75,.25,1] }}>
+      {arabic ? (i ? " " : "") + part : part === " " ? " " : part}
+    </motion.span>
+  ))}</span>;
+}
+
+function BeautyReel() {
+  const { tr } = useI18n();
+  const movie = useRef(null);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    const video = movie.current;
+    if (reduced) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio >= 0.5) video.play().catch(() => {});
+      else video.pause();
+    }, { threshold: 0.5 });
+    observer.observe(video);
+    return () => {
+      observer.disconnect();
+      video.pause();
+    };
+  }, [reduced]);
+
+  return (
+    <div className="reel-frame">
+      <video
+        ref={movie}
+        src={import.meta.env.BASE_URL + "videos/evora-flow.mp4"}
+        muted playsInline loop controls={!!reduced} preload="metadata"
+        aria-label={tr("Skin analysis and virtual makeup", "تحليل البشرة وتجربة المكياج")}
+      />
+    </div>
+  );
+}
+
+function Introduction() {
+  const { tr } = useI18n();
+  const ref = useRef(null);
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 85%", "end 48%"] });
+  const copy = tr(
+    "Start with your skin. Try a shade in your own light, explore the products on your shelf, and build a routine that fits your day.",
+    "ابدئي ببشرتك. جرّبي لونًا جديدًا في إضاءتك، واكتشفي المنتجات على رفّك، ورتّبي خطوات العناية بما يناسب يومك."
+  );
+  const words = copy.split(" ");
+  return (
+    <div className="beauty-intro">
+      <p ref={ref}>{reduced ? copy : words.map((word, i) => (
+        <Word key={i} progress={scrollYProgress} start={i / words.length} end={(i + 1) / words.length}>{word}</Word>
+      ))}</p>
+    </div>
+  );
+}
+
+function Compare({ before, after, beforeAlt, afterAlt }) {
   const [v, setV] = useState(50);
   const { tr } = useI18n();
   return (
     <figure>
       <div
-        className="relative isolate aspect-[4/5] overflow-hidden rounded-[1.35rem] bg-[#e6ccbd] focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-[#694760]"
+        className="relative isolate aspect-[409/436] overflow-hidden rounded-[1.35rem] bg-[#e6ccbd] focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-[#865e22]"
         dir="ltr"
       >
+        {/* Match the reference crop on both portraits, keeping the slider in frame coordinates. */}
         <img
           src={before}
           alt={beforeAlt}
           width={880}
           height={1100}
-          fetchPriority="high"
-          className="absolute inset-0 h-full w-full object-cover"
+          loading="lazy"
+          className="absolute -left-[0.93%] -top-[5.67%] h-auto w-[102.33%] max-w-none"
         />
-        <img
-          src={after}
-          alt={afterAlt}
-          width={880}
-          height={1100}
-          className="absolute inset-0 h-full w-full object-cover"
-          style={{ clipPath: `inset(0 0 0 ${v}%)` }}
-        />
+        <div className="absolute inset-0" style={{ clipPath: `inset(0 0 0 ${v}%)` }}>
+          <img
+            src={after}
+            alt={afterAlt}
+            width={880}
+            height={1100}
+            className="absolute -left-[0.93%] -top-[5.67%] h-auto w-[102.33%] max-w-none"
+          />
+        </div>
         <div
           className="pointer-events-none absolute inset-y-0 w-0.5 bg-[#fcfaf8]"
           style={{ left: `${v}%` }}
         />
         <div
-          className="pointer-events-none absolute top-1/2 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[#fcfaf8] text-primary shadow-lg"
+          className="pointer-events-none absolute top-1/2 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[#fcfaf8] text-[#211e19] shadow-lg"
           style={{ left: `${v}%` }}
         >
           <span className="text-xs font-semibold">&#8596;</span>
         </div>
-        <span className="absolute left-4 top-4 rounded-full bg-[#fcfaf8]/85 px-3 py-1 text-[10px] font-semibold tracking-[.2em] text-primary">
+        <span className="absolute left-4 top-4 rounded-full bg-[#fcfaf8]/85 px-3 py-1 text-[10px] font-semibold tracking-[.2em] text-[#211e19]">
           {tr("BEFORE", "قبل")}
         </span>
         <span className="absolute right-4 top-4 rounded-full bg-[var(--plum)]/85 px-3 py-1 text-[10px] font-semibold tracking-[.2em] text-[#fcfaf8]">
@@ -66,12 +161,12 @@ function Compare({ before, after, beforeAlt, afterAlt, note }) {
           className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0 select-none"
         />
       </div>
-      <figcaption className="mt-3 text-xs text-[#624755]">{note}</figcaption>
     </figure>
   );
 }
 export default function Landing() {
   const { tr } = useI18n();
+  const root = useEntranceMotion();
   const [look, setLook] = useState("rose");
   const looks = [
     {
@@ -99,228 +194,38 @@ export default function Landing() {
       tags: tr("Smokey · Dramatic · Evening", "دخانية · درامية · مسائية"),
     },
   ];
-  const strip = [
-    tr("BEAUTY MEETS TECHNOLOGY", "╪º┘ä╪¼┘à╪º┘ä ┘è┘ä╪¬┘é┘è ╪¿╪º┘ä╪¬┘é┘å┘è╪⌐"),
-    tr("YOUR FACE ┬╖ YOUR SHADES", "┘ê╪¼┘ç┘â ┬╖ ╪ú┘ä┘ê╪º┘å┘â"),
-    tr("SKINCARE MADE PERSONAL", "╪╣┘å╪º┘è╪⌐ ╪┤╪«╪╡┘è╪⌐ ╪¿╪º┘ä╪¿╪┤╪▒╪⌐"),
-    tr("USE WHAT YOU ALREADY OWN", "╪º╪│╪¬╪«╪»┘à┘è ┘à╪º ╪¬┘à┘ä┘â┘è┘å┘ç"),
-  ];
   return (
-    <div className="overflow-x-clip">
-      <section aria-labelledby="landing-title" className="landing-masthead">
-        <div className="mx-auto grid max-w-[1440px] items-center gap-7 px-5 pb-8 pt-3 text-[#392637] sm:gap-10 sm:px-10 sm:pb-12 sm:pt-5 lg:grid-cols-[.86fr_1.14fr] lg:gap-12 xl:px-16">
-          <div className="flex min-w-0 flex-col items-start justify-center px-1 pt-5 sm:px-2 sm:pt-0">
-            <h1
-              id="landing-title"
-              className="landing-headline text-balance text-[clamp(2.65rem,5.6vw,5.35rem)] font-semibold leading-[1.02] tracking-[-.045em]"
-            >
-              {tr("Know your skin.", "تعرّفي على بشرتك.")}
-              <em className="font-display mt-1 block font-medium tracking-normal text-[#75485d]">
-                {tr("Make it your look.", "واختاري إطلالتك.")}
-              </em>
-            </h1>
-            <p className="landing-summary mt-6 max-w-[34rem] text-base leading-relaxed text-[#624755] sm:text-lg">
-              {tr(
-                "Explore visible skin details and try makeup on your own photo or live camera.",
-                "استكشفي التفاصيل الظاهرة على بشرتك وجرّبي المكياج على صورتك أو مباشرة بالكاميرا.",
-              )}
-            </p>
-            <div className="landing-actions mt-8 flex flex-wrap items-center gap-3">
-              <Link
-                href="/skin"
-                data-testid="link-hero-skin"
-                className="inline-flex min-h-12 items-center gap-2 rounded-full bg-[#452d45] px-6 font-medium text-white transition hover:bg-[#603b57] motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4"
-              >
-                {tr("Start skin analysis", "ابدئي تحليل البشرة")}
-                <ArrowUpRight aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
-              </Link>
-              <Link
-                href="/studio"
-                data-testid="link-hero-studio"
-                className="inline-flex min-h-12 items-center gap-2 rounded-full px-4 font-medium text-[#452d45] transition hover:bg-white/45 focus-visible:outline-2 focus-visible:outline-offset-4"
-              >
-                {tr("Try makeup", "جرّبي المكياج")}
-                <ArrowUpRight aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
-              </Link>
-            </div>
-          </div>
-          <div className="landing-portrait mx-auto w-full min-w-0 max-w-[36rem] rounded-[1.65rem] border border-white/80 bg-[#fff9f2]/60 p-3 shadow-[0_24px_60px_-45px_#67445c] lg:ms-auto lg:me-0">
-            <Compare
-              before={img("hero-before-bare-wide")}
-              after={img("hero-after-wide")}
-              beforeAlt={tr("Styling portrait before makeup", "صورة توضيحية قبل المكياج")}
-              afterAlt={tr("Styling portrait after makeup", "صورة توضيحية بعد المكياج")}
-              note={tr(
-                "Drag to compare two illustrative makeup portraits.",
-                "اسحبي لمقارنة صورتين توضيحيتين للمكياج.",
-              )}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* STRIP */}
-      <div className="overflow-hidden bg-[var(--plum)] py-4 text-[#eacdd5]" aria-hidden>
-        <div className="marquee flex w-max gap-12 whitespace-nowrap font-display text-lg italic" dir="ltr">
-          {[...strip, ...strip, ...strip, ...strip].map((s, i) => (
-            <span key={i} className="flex items-center gap-12">
-              {s} <Sparkle className="h-3 w-3 text-[var(--champagne)]" />
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* DISCOVER */}
-      <section id="discover" className="mx-auto max-w-[1280px] px-5 py-24 md:px-8">
-        <div className="grid gap-10 lg:grid-cols-[.8fr_1.2fr]">
-          <div>
-            <p className="eyebrow">{tr("Explore LUMÉRA", "اكتشفي LUMÉRA")}</p>
-            <h2 className="font-display mt-4 text-5xl leading-[1.02] text-primary">
-              {tr("Your beauty.", "جمالك.")}
-              <br />
-              <em className="display-em">{tr("Your experience.", "تجربتك.")}</em>
-            </h2>
-            <p className="mt-5 max-w-sm text-muted-foreground">
-              {tr(
-                "Four quiet tools that work together, so the advice comes from your answers, your skin and your shelf.",
-                "أربع أدوات هادئة تعمل معًا، لتأتي النصيحة من إجاباتك وبشرتك ورفّك.",
-              )}
-            </p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {[
-              {
-                icon: <Layers className="h-5 w-5" />,
-                n: "01",
-                t: tr("Private makeup studio", "استوديو مكياج خاص"),
-                d: tr(
-                  "Lipstick, blush and eyeshadow follow 478 landmarks of your face, live or on a photo. Nothing is uploaded.",
-                  "أحمر الشفاه والبلشر وظلال العيون تتبع 478 نقطة من وجهك، مباشرة أو على صورة. لا يُرفع شيء.",
-                ),
-                href: "/studio",
-              },
-              {
-                icon: <ScanLine className="h-5 w-5" />,
-                n: "02",
-                t: tr("Skin profile & photo read", "ملف البشرة وقراءة الصورة"),
-                d: tr(
-                  "Five questions, then an optional photo for cosmetic observations, with clear limits.",
-                  "خمسة أسئلة ثم صورة اختيارية لملاحظات تجميلية بحدود واضحة.",
-                ),
-                href: "/skin",
-              },
-              {
-                icon: <Camera className="h-5 w-5" />,
-                n: "03",
-                t: tr("Your shelf, read for you", "رفّك يُقرأ لكِ"),
-                d: tr(
-                  "Photograph a label front and back. You confirm every word before it is saved.",
-                  "صوّري الملصق من الأمام والخلف. تؤكدين كل كلمة قبل الحفظ.",
-                ),
-                href: "/products",
-              },
-              {
-                icon: <Sun className="h-5 w-5" />,
-                n: "04",
-                t: tr("A routine that fits", "روتين يناسبك"),
-                d: tr(
-                  "Morning and evening steps built around what you own, plus gaps worth filling.",
-                  "خطوات صباحية ومسائية مبنية على ما تملكين، مع ما قد ينقصك.",
-                ),
-                href: "/routine",
-              },
-            ].map((f, i) => (
-              <Link
-                key={f.n}
-                href={f.href}
-                data-testid={`card-feature-${f.n}`}
-                className={`lift group flex flex-col rounded-[1.6rem] border bg-card p-7 ${i % 2 ? "sm:translate-y-8" : ""}`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="grid h-11 w-11 place-items-center rounded-full bg-secondary text-[var(--rose)]">
-                    {f.icon}
-                  </span>
-                  <span className="text-[11px] font-semibold tracking-[.2em] text-muted-foreground">
-                    {f.n}
-                  </span>
-                </div>
-                <h3 className="font-display mt-6 text-2xl text-primary">{f.t}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.d}</p>
-                <ArrowUpRight className="mt-6 h-4 w-4 text-[var(--rose)] transition group-hover:translate-x-1 rtl:-scale-x-100" />
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* STUDIO LOOKS */}
-      <section className="bg-[var(--aubergine)] py-24 text-[#fcfaf8]">
-        <div className="mx-auto grid max-w-[1280px] items-center gap-12 px-5 md:px-8 lg:grid-cols-2">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem]">
-            {looks.map((l) => (
-              <img
-                key={l.id}
-                src={img(l.id)}
-                alt={l.name}
-                className="absolute inset-0 h-full w-full object-cover transition-opacity duration-700"
-                style={{ opacity: look === l.id ? 1 : 0 }}
-              />
-            ))}
-            <span className="absolute bottom-4 start-4 rounded-full bg-black/40 px-3 py-1 text-[11px] text-[#eacdd5] backdrop-blur">
-              {tr("Prepared inspiration photos", "صور إلهام مُعدة مسبقًا")}
-            </span>
-          </div>
-          <div>
-            <p className="eyebrow !text-[#eacdd5]">{tr("Curated beauty looks", "إطلالات منتقاة")}</p>
-            <h2 className="font-display mt-4 text-5xl leading-[1.02]">
-              {tr("Find your", "اعثري على")}
-              <br />
-              <em className="italic text-[#d7a8c6]">{tr("beauty mood.", "مزاجك الجمالي.")}</em>
-            </h2>
-            <p className="mt-5 max-w-md text-[#eacdd5]/80">
-              {tr(
-                "Each mood is a starting palette in the studio. Apply it to your own face, then tune every shade.",
-                "كل مزاج هو لوحة بداية في الاستوديو. طبّقيه على وجهك ثم عدّلي كل لون.",
-              )}
-            </p>
-            <div className="mt-8 space-y-2">
-              {looks.map((l) => (
-                <button
-                  key={l.id}
-                  type="button"
-                  onClick={() => setLook(l.id)}
-                  data-testid={`button-look-${l.id}`}
-                  aria-pressed={look === l.id}
-                  className={`flex w-full items-center gap-5 rounded-2xl border px-5 py-4 text-start transition ${look === l.id ? "border-[#eacdd5]/60 bg-white/10" : "border-white/10 hover:bg-white/5"}`}
-                >
-                  <span className="text-xs tracking-[.2em] text-[#d7a8c6]">{l.n}</span>
-                  <span className="flex-1">
-                    <strong className="font-display block text-xl font-medium">{l.name}</strong>
-                    <small className="text-[#eacdd5]/70">{l.tags}</small>
-                  </span>
-                  <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" />
-                </button>
-              ))}
-            </div>
-            <Link
-              href={`/studio?look=${look}`}
-              data-testid="link-open-studio"
-              className="mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-[#eacdd5] px-6 font-medium text-primary transition hover:bg-white"
-            >
-              {tr("Open the studio", "افتحي الاستوديو")} <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" />
+    <div ref={root} className="editorial overflow-x-clip">
+      <section id="home" aria-labelledby="landing-title">
+        <div className="intro-copy">
+          <h1 aria-label={tr("Your skin, your signature.", "بشرتك، بصمتكِ الخاصة.")} id="landing-title" className="landing-headline">
+            <HeadlineLine text={tr("Your skin,", "بشرتك،")} delay={0} />
+            <em><HeadlineLine text={tr("your signature.", "بصمتكِ الخاصة.")} delay={.2} /></em>
+          </h1>
+          <p className="landing-summary">
+            {tr("Explore your skin and try makeup shades on your own photo or live camera.", "اكتشفي تفاصيل بشرتك وجرّبي درجات المكياج على صورتك أو مباشرة بالكاميرا.")}
+          </p>
+          <div className="landing-actions">
+            <Link href="/skin" data-testid="link-hero-skin" className="skin-cta">
+              {tr("Start skin analysis", "ابدئي تحليل البشرة")} <ArrowUpRight size={17} className="rtl:-scale-x-100" />
+            </Link>
+            <Link href="/studio" data-testid="link-hero-studio" className="makeup-cta">
+              {tr("Try makeup", "جرّبي المكياج")} <ArrowUpRight size={17} className="rtl:-scale-x-100" />
             </Link>
           </div>
         </div>
+        <BeautyReel />
       </section>
-
+      <Introduction />
       {/* SKINCARE */}
-      <section className="mx-auto grid max-w-[1280px] items-center gap-14 px-5 py-24 md:px-8 lg:grid-cols-2">
+      <section id="how-it-works" className="mx-auto grid max-w-[1280px] items-stretch gap-14 px-5 py-24 md:px-8 lg:grid-cols-2">
         <div className="relative order-2 lg:order-1">
-          <img
-            src={img("skin")}
-            alt={tr("Natural skin portrait", "صورة للبشرة الطبيعية")}
-            className="aspect-[4/5] w-full rounded-[2rem] object-cover"
-          />
+          <Compare
+              before={img("bare")}
+              after={img("rose")}
+              beforeAlt={tr("Styling portrait before makeup", "صورة توضيحية قبل المكياج")}
+              afterAlt={tr("Styling portrait after makeup", "صورة توضيحية بعد المكياج")}
+            />
         </div>
         <div className="order-1 lg:order-2">
           <p className="eyebrow">{tr("Personalized skincare", "عناية مخصصة")}</p>
@@ -351,8 +256,8 @@ export default function Landing() {
                 tr("Reminders in the app, or added to your calendar.", "تذكيرات في التطبيق أو في تقويمك."),
               ],
             ].map(([t, d], i) => (
-              <li key={t} className="flex gap-5 border-b border-border pb-6">
-                <span className="font-display text-3xl italic text-[var(--orchid)]">0{i + 1}</span>
+              <li key={t} className="grid grid-cols-[2.25rem_1fr] gap-5 border-b border-border pb-6 last:border-0 last:pb-0">
+                <span className="font-display text-3xl italic text-[var(--accent-gold)]">0{i + 1}</span>
                 <div>
                   <h3 className="font-medium text-primary">{t}</h3>
                   <p className="mt-1 text-sm text-muted-foreground">{d}</p>
@@ -360,18 +265,125 @@ export default function Landing() {
               </li>
             ))}
           </ol>
-          <p className="mt-6 flex items-center gap-2 text-xs text-muted-foreground">
-            <ShieldCheck className="h-4 w-4 text-[var(--rose)]" />{" "}
-            {tr(
-              "AI cosmetic observations are not a medical diagnosis.",
-              "ملاحظات الذكاء الاصطناعي التجميلية ليست تشخيصًا طبيًا.",
-            )}
-          </p>
         </div>
       </section>
 
+      <section id="discover" className="mx-auto max-w-[1280px] px-5 py-24 md:px-8">
+        <div className="feature-layout">
+          <div>
+            <p className="eyebrow">{tr("Explore EVORA", "اكتشفي EVORA")}</p>
+            <h2 className="font-display mt-4 text-5xl leading-[1.02] text-primary">
+              {tr("Your beauty.", "جمالك.")}
+              <br />
+              <em className="display-em">{tr("Your experience.", "تجربتك.")}</em>
+            </h2>
+          </div>
+          <div className="feature-index">
+            {[
+              {
+                photo: "feature-makeup.jpg",
+                n: "01",
+                t: tr("Private makeup studio", "استوديو مكياج خاص"),
+                d: tr(
+                  "Lipstick, blush and eyeshadow follow 478 landmarks of your face, live or on a photo. Nothing is uploaded.",
+                  "أحمر الشفاه والبلشر وظلال العيون تتبع 478 نقطة من وجهك، مباشرة أو على صورة. لا يُرفع شيء.",
+                ),
+                href: "/studio",
+              },
+              {
+                photo: "feature-scan.jpg",
+                n: "02",
+                t: tr("Skin profile & photo read", "ملف البشرة وقراءة الصورة"),
+                d: tr(
+                  "Five questions, then an optional photo for cosmetic observations, with clear limits.",
+                  "خمسة أسئلة ثم صورة اختيارية لملاحظات تجميلية بحدود واضحة.",
+                ),
+                href: "/skin",
+              },
+              {
+                photo: "feature-shelf.jpg",
+                n: "03",
+                t: tr("Your shelf, read for you", "رفّك يُقرأ لكِ"),
+                d: tr(
+                  "Photograph a label front and back. You confirm every word before it is saved.",
+                  "صوّري الملصق من الأمام والخلف. تؤكدين كل كلمة قبل الحفظ.",
+                ),
+                href: "/products",
+              },
+              {
+                photo: "feature-routine.jpg",
+                n: "04",
+                t: tr("A routine that fits", "روتين يناسبك"),
+                d: tr(
+                  "Morning and evening steps built around what you own, plus gaps worth filling.",
+                  "خطوات صباحية ومسائية مبنية على ما تملكين، مع ما قد ينقصك.",
+                ),
+                href: "/routine",
+              },
+            ].map((f) => (
+              <Link
+                key={f.n}
+                href={f.href}
+                data-testid={`card-feature-${f.n}`}
+                className="feature-row group"
+              >
+                <span>{f.n}</span>
+                <img src={import.meta.env.BASE_URL + "images/" + f.photo} loading="lazy" alt="" />
+                <h3>{f.t}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.d}</p>
+                <ArrowUpRight className="mt-6 h-4 w-4 text-[var(--rose)] transition group-hover:translate-x-1 rtl:-scale-x-100" />
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* STUDIO LOOKS */}
+      <section className="look-book">
+          <div>
+            <p className="eyebrow">{tr("Curated beauty looks", "إطلالات منتقاة")}</p>
+            <h2 className="font-display mt-4 text-5xl leading-[1.02]">
+              {tr("Find your", "اعثري على")}
+              {" "}
+              <em className="italic">{tr("beauty mood.", "مزاجك الجمالي.")}</em>
+            </h2>
+            <p className="mt-5 max-w-md">
+              {tr(
+                "Each mood is a starting palette in the studio. Apply it to your own face, then tune every shade.",
+                "كل مزاج هو لوحة بداية في الاستوديو. طبّقيه على وجهك ثم عدّلي كل لون.",
+              )}
+            </p>
+            <div className="look-grid">
+              {looks.map((l) => (
+                <Link
+                  key={l.id}
+                  href={`/studio?look=${l.id}`}
+                  onMouseEnter={() => setLook(l.id)}
+                  onFocus={() => setLook(l.id)}
+                  data-testid={`button-look-${l.id}`}
+                  className="look-choice" data-active={look === l.id}
+                >
+                  <div className="look-photo"><img loading="lazy" src={img(l.id)} alt="" /><span>{l.n}</span></div>
+                  <span className="flex-1">
+                    <strong className="font-display block text-xl font-medium">{l.name}</strong>
+                    <small>{l.tags}</small>
+                  </span>
+                  <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" />
+                </Link>
+              ))}
+            </div>
+            <Link
+              href={`/studio?look=${look}`}
+              data-testid="link-open-studio"
+              className="mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-primary-foreground"
+            >
+              {tr("Open the studio", "افتحي الاستوديو")} <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" />
+            </Link>
+          </div>
+      </section>
+
       {/* ROUTINE */}
-      <section className="bg-[#f8f0f3] py-24 dark:bg-card">
+      <section data-nav-section="how-it-works" className="ritual py-12 md:py-16">
         <div className="mx-auto max-w-[1280px] px-5 md:px-8">
           <div className="text-center">
             <p className="eyebrow">{tr("Your daily beauty ritual", "طقسك الجمالي اليومي")}</p>
@@ -380,10 +392,10 @@ export default function Landing() {
               <em className="display-em">{tr("A lot of care.", "عناية كبيرة.")}</em>
             </h2>
           </div>
-          <div className="mx-auto mt-14 grid max-w-4xl gap-5 md:grid-cols-2">
+          <div className="ritual-stack">
             {[
               {
-                icon: <Sun className="h-5 w-5" />,
+
                 t: tr("Morning ritual", "طقس الصباح"),
                 s: [
                   tr("Gentle cleanser", "منظف لطيف"),
@@ -392,7 +404,7 @@ export default function Landing() {
                 ],
               },
               {
-                icon: <Moon className="h-5 w-5" />,
+
                 t: tr("Evening ritual", "طقس المساء"),
                 s: [
                   tr("Makeup removal", "إزالة المكياج"),
@@ -400,11 +412,11 @@ export default function Landing() {
                   tr("Moisturizer", "مرطب"),
                 ],
               },
-            ].map((r) => (
-              <article key={r.t} className="rounded-[1.6rem] border bg-card p-8">
-                <span className="grid h-11 w-11 place-items-center rounded-full bg-[var(--plum)] text-[#eacdd5]">
-                  {r.icon}
-                </span>
+            ].map((r, index) => (
+              <article key={r.t}>
+                <div className="ritual-photo"><img loading="lazy" alt="" src={img(index ? "evening" : "morning")} /></div>
+                <div className="ritual-copy">
+                <div className="ritual-number"><span>{index ? "II" : "I"} — {r.t}</span><small>0{index+1}</small></div>
                 <h3 className="font-display mt-5 text-3xl text-primary">{r.t}</h3>
                 <ul className="mt-5 space-y-3">
                   {r.s.map((x, i) => (
@@ -414,46 +426,14 @@ export default function Landing() {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-6 text-xs text-muted-foreground">
-                  {tr(
-                    "Example categories. Yours is built from your shelf.",
-                    "فئات مثال. روتينك يُبنى من رفّك.",
-                  )}
-                </p>
+              </div>
               </article>
             ))}
-          </div>
-        </div>
-      </section>
-
-      <section
-        aria-labelledby="landing-reminders-title"
-        className="mx-auto max-w-[1280px] px-5 py-16 md:px-8 md:py-24"
-      >
-        <div className="grid items-center gap-8 rounded-[2rem] border bg-card p-6 sm:p-10 lg:grid-cols-2 lg:gap-14">
-          <div>
-            <Bell aria-hidden="true" className="size-6 text-[var(--rose)]" />
-            <h2
-              id="landing-reminders-title"
-              className="mt-5 font-display text-4xl leading-tight text-primary sm:text-5xl"
-            >
-              {tr("Make time for", "خصّصي وقت")}{" "}
-              <em className="display-em">{tr("your routine.", "لروتينك.")}</em>
-            </h2>
-            <p className="mt-4 max-w-md text-muted-foreground">
-              {tr(
-                "Choose when you want a reminder, or add your routine to your calendar.",
-                "اختاري وقت التذكير اللي بناسبك، أو ضيفي روتينك لتقويمك.",
-              )}
-            </p>
-            <Link
-              href="/settings#reminders"
-              className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-            >
-              {tr("Set up reminders", "اضبطي التذكيرات")}
-              <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />
-            </Link>
-          </div>
+            <article>
+              <div className="ritual-photo"><img loading="lazy" alt="" src={img("reminders")} /></div>
+              <div className="ritual-copy">
+                <div className="ritual-number"><span>III — {tr("Reminders","التذكيرات")}</span><small>03</small></div>
+                <h3>{tr("Your schedule", "مواعيدك")}</h3>
           <div className="rounded-3xl border bg-secondary/40 p-4 sm:p-5">
             <p className="mb-3 px-2 text-sm font-medium text-muted-foreground">
               {tr("Example schedule", "مثال على المواعيد")}
@@ -485,40 +465,53 @@ export default function Landing() {
               ))}
             </ul>
           </div>
+
+              </div>
+            </article>
+          </div>
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="mx-auto max-w-[1280px] px-5 md:px-8">
-        <div className="aura relative overflow-hidden rounded-[2.2rem] border bg-card px-8 py-16 text-center md:py-20">
-          <Sparkle className="twinkle mx-auto h-6 w-6 text-[var(--champagne)]" />
-          <h2 className="font-display mx-auto mt-5 max-w-2xl text-4xl leading-tight text-primary md:text-6xl">
-            {tr("Begin with five questions.", "ابدئي بخمسة أسئلة.")}{" "}
-            <em className="display-em">{tr("Keep what feels like you.", "واحتفظي بما يشبهك.")}</em>
-          </h2>
-          <p className="mx-auto mt-5 max-w-lg text-muted-foreground">
-            {tr(
-              "Free to start, with a monthly AI allowance. The makeup studio is free and works without an account.",
-              "البداية مجانية مع رصيد ذكاء اصطناعي شهريًا. استوديو المكياج مجاني ويعمل دون حساب.",
-            )}
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link
-              href="/sign-up"
-              data-testid="link-cta-sign-up"
-              className="inline-flex h-12 items-center rounded-full bg-primary px-7 font-medium text-primary-foreground transition hover:bg-[var(--orchid)]"
+      <section
+        aria-labelledby="landing-reminders-title"
+        data-nav-section="discover" className="reminder-banner"
+      >
+        <img loading="lazy" src={img("banner")} alt="" />
+        <div className="reminder-grid">
+          <div>
+            <Bell aria-hidden="true" className="size-6 text-[var(--rose)]" />
+            <h2
+              id="landing-reminders-title"
+              className="mt-5 font-display text-4xl leading-tight text-primary sm:text-5xl"
             >
-              {tr("Create your space", "أنشئي مساحتك")}
-            </Link>
+              {tr("Make time for", "خصّصي وقت")}{" "}
+              <em className="display-em">{tr("your routine.", "لروتينك.")}</em>
+            </h2>
+            <p className="mt-4 max-w-md text-muted-foreground">
+              {tr(
+                "Choose when you want a reminder, or add your routine to your calendar.",
+                "اختاري وقت التذكير اللي بناسبك، أو ضيفي روتينك لتقويمك.",
+              )}
+            </p>
             <Link
-              href="/plans"
-              data-testid="link-cta-plans"
-              className="inline-flex h-12 items-center rounded-full border border-primary/25 px-7 font-medium text-primary transition hover:bg-secondary"
+              href="/settings#reminders"
+              className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
             >
-              {tr("See plans", "عرض الخطط")}
+              {tr("Set up reminders", "اضبطي التذكيرات")}
+              <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />
             </Link>
           </div>
         </div>
+      </section>
+
+      <section id="plans" className="final-invite" data-nav-section="plans" aria-labelledby="invite-title">
+        <h2 id="invite-title">
+          {tr("Choose your ", "اختاري ")}<em>{tr("plan.", "خطتك.")}</em>
+        </h2>
+        <Membership embedded />
+        <Link className="studio-note" href="/studio">
+            {tr("Try makeup free without an account", "جرّبي المكياج مجانًا بدون حساب")}
+          </Link>
       </section>
     </div>
   );

@@ -167,7 +167,7 @@ export function CustomerMap({ countries }) {
               <path
                 key={name}
                 d={path}
-                fill={count ? `hsl(316 34% ${76 - (39 * count) / maximum}%)` : "#e5dce7"}
+                fill={count ? `hsl(39 62% ${76 - (39 * count) / maximum}%)` : "var(--rose-surface)"}
                 tabIndex={count === undefined ? undefined : 0}
                 aria-label={count === undefined ? undefined : label}
                 onFocus={count === undefined ? undefined : () => setSelected(name)}

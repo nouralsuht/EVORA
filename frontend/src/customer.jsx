@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
 import { clearLookPreviews } from "@/utils/look-settings";
+import { clearSkinDraft } from "@/utils/skin-draft";
 
 const Customer = createContext(null);
 
@@ -28,7 +29,7 @@ export function CustomerProvider({ children }) {
         }
         const person = result.user;
         if (person) {
-          const parts = person.name.trim().split(/\s+/);
+          const parts = (person.name ?? "").trim().split(/\s+/);
           person.firstName = parts[0];
           person.lastName = parts.slice(1).join(" ");
         }
@@ -47,6 +48,7 @@ export function CustomerProvider({ children }) {
 
   async function leave(path) {
     await authRequest(path);
+    clearSkinDraft();
     if (path === "account" && user) clearLookPreviews(user.id);
     cache.clear();
     window.location.replace(import.meta.env.BASE_URL);

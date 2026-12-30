@@ -1,3 +1,7 @@
+import ivoryLogo from "../../public/evora-ivory.svg";
+import charcoalLogo from "../../public/evora-charcoal.png";
+import { useTheme } from "next-themes";
+import { Sun, Moon } from "lucide-react";
 import { RequestProgress } from "../components/loading-progress.jsx";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { QueryClient, QueryClientProvider, useMutation } from "@tanstack/react-query";
@@ -67,13 +71,10 @@ function Login({ message, onSignIn }) {
   return (
     <section className="admin-access" aria-labelledby="admin-access-title">
       <div className="access-heading">
-        <span className="brand-mark" aria-hidden="true">
-          ✦
-        </span>
+        <AdminLogo />
         <h1 id="admin-access-title" className="admin-login-title">
           Admin sign in
         </h1>
-        <p>Sign in to manage your LUMÉRA workspace.</p>
       </div>
       <form id="admin-login-form" onSubmit={signIn}>
         <label htmlFor="email">Email address</label>
@@ -127,16 +128,24 @@ function Login({ message, onSignIn }) {
     </section>
   );
 }
+function AdminLogo() {
+  const { resolvedTheme } = useTheme();
+  return <img className="admin-logo" src={resolvedTheme === "dark" ? ivoryLogo : charcoalLogo} alt="EVORA" />;
+}
+
 function Header({ children }) {
+  const { resolvedTheme, setTheme } = useTheme();
+  const dark = resolvedTheme === "dark";
   return (
     <header className="admin-header">
       <div className="admin-header-inner">
         <a href="/" className="admin-brand">
-          <span className="brand-mark" aria-hidden="true">
-            ✦
-          </span>
-          LUMÉRA <small>Admin</small>
+          <AdminLogo />
+          <small>Admin</small>
         </a>
+        <button className="admin-theme" aria-label={dark ? "Use light theme" : "Use dark theme"} onClick={() => setTheme(dark ? "light" : "dark")}>
+          {dark ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
         {children}
       </div>
     </header>
@@ -161,9 +170,7 @@ function Workspace({ session, onSignOut }) {
       </Header>
       <div id="admin-shell" className="admin-shell with-sidebar">
         <nav id="admin-sidebar" className="admin-sidebar panel" aria-label="Admin navigation">
-          <div className="sidebar-identity">
-            ✦ <strong>LUMÉRA</strong>
-          </div>
+          <div className="sidebar-identity"><AdminLogo /></div>
           {sections.map(({ id, path, label }) => (
             <a key={id} href={path} aria-current={section === id ? "location" : undefined} onClick={navigate}>
               {label}

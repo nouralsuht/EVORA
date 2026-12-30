@@ -109,8 +109,9 @@ export default function Studio() {
   const [compare, setCompare] = useState(false);
   const [painting, setPainting] = useState(null);
   const [brushes, setBrushes] = useState({});
-  const [brushSizes, setBrushSizes] = useState({ foundation: 7, blush: 7 });
-  const [eraserSizes, setEraserSizes] = useState({ foundation: 7, blush: 7 });
+  const DEFAULT_BRUSH_SIZES = { foundation: 7, blush: 7, concealer: 4, highlighter: 3, contour: 5, eye: 3, lip: 2 };
+  const [brushSizes, setBrushSizes] = useState(DEFAULT_BRUSH_SIZES);
+  const [eraserSizes, setEraserSizes] = useState(DEFAULT_BRUSH_SIZES);
   const [erasing, setErasing] = useState(false);
   const [split, setSplit] = useState(50);
   const [lookName, setLookName] = useState("");
@@ -222,7 +223,7 @@ export default function Studio() {
     setCompare(false);
     preview.clearPreview();
   };
-  const canDownload = !!img && (!!mesh || !!brushes.foundation?.length || !!brushes.blush?.length);
+  const canDownload = !!img && (!!mesh || Object.values(brushes).some((strokes) => strokes?.length));
   const download = () => {
     if (!img || !canDownload) return;
     const c = document.createElement("canvas");
@@ -421,15 +422,14 @@ export default function Studio() {
         compact
         delay={100}
         pace={3500}
-        pending={status === "loading" || status === "detecting"}
+        pending={mode === "live" && status === "loading"}
         success={status === "ready"}
         ar={lang === "ar"}
         label={statusText[status]}
       />
       <PageHeader
-        eyebrow={tr("Private makeup studio", "استوديو مكياج خاص")}
-        title={tr("See the difference.", "شاهدي الفرق.")}
-        em={tr("Find your glow.", "اعثري على إشراقتك.")}
+        title={tr("Makeup", "استوديو")}
+        em={tr("studio", "المكياج")}
       >
         <span className="flex items-center gap-2 rounded-full bg-secondary px-4 py-2 text-xs text-primary">
           <Lock className="h-3.5 w-3.5" />
@@ -451,18 +451,12 @@ export default function Studio() {
           >
             <video ref={videoRef} playsInline muted className="hidden" />
             {mode === "none" ? (
-              <div className="aura flex aspect-[4/5] flex-col items-center justify-center gap-6 bg-[#f8f0f3] p-8 text-center sm:aspect-[4/3] dark:bg-card">
+              <div className="aura flex aspect-[4/5] flex-col items-center justify-center gap-6 bg-[#f7f2e8] p-8 text-center sm:aspect-[4/3] dark:bg-card">
                 <ScanFace className="h-10 w-10 text-[var(--orchid)]" />
                 <div>
                   <h2 className="font-display text-3xl text-primary">
-                    {tr("Start with your face", "ابدئي بوجهك")}
+                    {tr("Face the camera in good light", "واجهي الكاميرا بإضاءة جيدة")}
                   </h2>
-                  <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-                    {tr(
-                      "Upload a front-facing photo, try the live camera, or use our sample portrait.",
-                      "ارفعي صورة مواجهة، أو جرّبي الكاميرا المباشرة، أو استخدمي صورتنا النموذجية.",
-                    )}
-                  </p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-3">
                   <Button
@@ -546,15 +540,17 @@ export default function Studio() {
                   }}
                   data-testid="canvas-studio"
                 />
-                {(status === "loading" || status === "detecting") && (
-                  <div className="absolute inset-0 grid place-items-center bg-[var(--aubergine)]/60 text-sm text-[#eacdd5]"></div>
+                {mode === "photo" && img && status === "detecting" && (
+                  <div className="studio-scan" role="status">
+                    <span>{tr("Mapping your features…", "جارٍ تحديد ملامح الوجه…")}</span>
+                  </div>
                 )}
                 {compare && mesh && mode === "photo" && (
                   <>
-                    <span className="absolute left-4 top-4 rounded-full bg-[#fcfaf8]/85 px-3 py-1 text-[10px] font-semibold tracking-[.2em] text-primary">
+                    <span className="absolute left-4 top-4 rounded-full bg-[#fcfaf8] px-3 py-1 text-[11px] font-bold tracking-[.16em] text-[#211b13]">
                       {tr("BEFORE", "قبل")}
                     </span>
-                    <span className="absolute right-4 top-4 rounded-full bg-[var(--plum)]/85 px-3 py-1 text-[10px] font-semibold tracking-[.2em] text-[#fcfaf8]">
+                    <span className="absolute right-4 top-4 rounded-full bg-[#282119] px-3 py-1 text-[11px] font-bold tracking-[.16em] text-[#fcfaf8]">
                       {tr("AFTER", "بعد")}
                     </span>
                     <input
@@ -578,7 +574,7 @@ export default function Studio() {
                 <button
                   type="button"
                   onClick={clear}
-                  className="absolute end-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-[#fcfaf8]/90 text-primary shadow"
+                  className="absolute end-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-[#fcfaf8]/90 text-[#211e19] shadow"
                   style={compare ? { top: "3.25rem" } : undefined}
                   aria-label={tr("Remove photo", "إزالة الصورة")}
                   data-testid="button-studio-clear"
@@ -592,7 +588,7 @@ export default function Studio() {
           <div className="mt-4 flex flex-wrap items-center gap-3 max-lg:mt-0">
             <p
               role="status"
-              className={cn("me-auto text-sm", isError ? "text-destructive" : "text-muted-foreground")}
+              className={cn("me-auto text-sm", (status === "empty" || status === "ready" || status === "detecting") && "sr-only", isError ? "text-destructive" : "text-muted-foreground")}
               data-testid="status-studio"
             >
               {statusText[status]}
@@ -708,8 +704,7 @@ export default function Studio() {
           />
           <p className="mt-3 text-xs text-muted-foreground">
             {tr(
-              "A color simulation for fun and inspiration. Real products look different depending on light and skin.",
-              "محاكاة لونية للمتعة والإلهام. تبدو المنتجات الحقيقية مختلفة حسب الإضاءة والبشرة.",
+              "Shades may vary with lighting and skin tone.", "قد تختلف الدرجات حسب الإضاءة ولون البشرة.",
             )}
           </p>
         </div>
@@ -815,7 +810,9 @@ export default function Studio() {
               label={tr("Concealer", "كونسيلر")}
               shades={EXTRA_SHADES.concealer}
               toneGrid
-            />
+            >
+              {brushControls("concealer", tr("Concealer brush", "فرشاة الكونسيلر"))}
+            </ShadeRow>
           </ControlGroup>
           <ControlGroup
             id="touch-up"
@@ -858,7 +855,9 @@ export default function Studio() {
               colorKey="lipColor"
               label={tr("Lipstick", "أحمر الشفاه")}
               shades={SHADES.lip}
-            />
+            >
+              {brushControls("lip", tr("Lip brush", "فرشاة الشفاه"))}
+            </ShadeRow>
             <ShadeRow
               look={look}
               onChange={patch}
@@ -876,7 +875,9 @@ export default function Studio() {
               colorKey="contourColor"
               label={tr("Contour", "كونتور")}
               shades={EXTRA_SHADES.contour}
-            />
+            >
+              {brushControls("contour", tr("Contour brush", "فرشاة الكونتور"))}
+            </ShadeRow>
             <ShadeRow
               look={look}
               onChange={patch}
@@ -884,7 +885,9 @@ export default function Studio() {
               colorKey="highlighterColor"
               label={tr("Highlighter", "هايلايتر")}
               shades={EXTRA_SHADES.highlighter}
-            />
+            >
+              {brushControls("highlighter", tr("Highlighter brush", "فرشاة الهايلايتر"))}
+            </ShadeRow>
           </ControlGroup>
           <ControlGroup
             id="eyes"
@@ -899,7 +902,9 @@ export default function Studio() {
               colorKey="eyeColor"
               label={tr("Eyeshadow", "ظلال العيون")}
               shades={SHADES.eye}
-            />
+            >
+              {brushControls("eye", tr("Eyeshadow brush", "فرشاة ظلال العيون"))}
+            </ShadeRow>
             <ShadeRow
               look={look}
               onChange={patch}
@@ -974,7 +979,7 @@ export default function Studio() {
             </ShadeRow>
           </ControlGroup>
 
-          <section className="rounded-[1.6rem] bg-[#f8f0f3] p-5 dark:bg-card">
+          <section className="rounded-[1.6rem] bg-[#f7f2e8] p-5 dark:bg-card">
             <p className="eyebrow">{tr("Saved looks", "الإطلالات المحفوظة")}</p>
             <p className="mt-1 text-xs text-muted-foreground">
               {tr(

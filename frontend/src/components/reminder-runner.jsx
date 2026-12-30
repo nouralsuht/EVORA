@@ -5,7 +5,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/utils/i18n";
 import { readNotifications, writeNotifications } from "@/utils/reminder-notifications";
 import { reminderClock, reminderDays, waterTimes } from "@/utils/reminders";
-/** In-app reminders: only fire while LUMÉRA is open in a tab. */
+/** In-app reminders: only fire while EVORA is open in a tab. */
 export function ReminderRunner() {
   const { isSignedIn, user } = useUser();
   const userId = user?.id;
@@ -44,11 +44,11 @@ export function ReminderRunner() {
       writeNotifications(userId, [{ id: key, kind, createdAt: Date.now(), read: false }, ...items]);
       if ("Notification" in window && Notification.permission === "granted") {
         try {
-          new Notification("LUMÉRA", { body: msg, icon: `${import.meta.env.BASE_URL}logo.svg` });
+          new Notification("EVORA", { body: msg, icon: `${import.meta.env.BASE_URL}favicon.svg` });
         } catch {
-          toastRef.current({ title: "LUMÉRA", description: msg });
+          toastRef.current({ title: "EVORA", description: msg });
         }
-      } else toastRef.current({ title: "LUMÉRA", description: msg });
+      } else toastRef.current({ title: "EVORA", description: msg });
     };
     check();
     const id = window.setInterval(check, 20000);

@@ -56,6 +56,11 @@ export function apiErrorMessage(e, tr) {
       "The AI took too long to respond. Your action was not counted. Please try again shortly.",
       "انتهت مهلة انتظار رد الذكاء الاصطناعي. لم تُحتسب المحاولة. حاولي مجددًا بعد قليل.",
     );
+  if (code === "AI_INVALID_RESPONSE")
+    return tr(
+      "We couldn’t read the AI response. Your action wasn’t counted. Please try again.",
+      "تعذّرت قراءة نتيجة الذكاء الاصطناعي. لم تُحتسب المحاولة. جرّبي مرة ثانية.",
+    );
   if (err.status === 503 || err.status === 502)
     return tr(
       "The AI service is unavailable right now. Your action was not counted.",

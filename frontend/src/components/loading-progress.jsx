@@ -1,3 +1,4 @@
+import { Logo } from "@/components/brand";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useIsFetching, useIsMutating, useQueryClient } from "@tanstack/react-query";
@@ -57,7 +58,7 @@ export function LoadingProgress({
     <>
       {!compact && (
         <div className="lp-brand" dir="ltr">
-          ✦ LUMÉRA
+          <Logo className="mx-auto" />
         </div>
       )}
       <div
@@ -77,8 +78,8 @@ export function LoadingProgress({
           <svg viewBox="0 0 220 220" fill="none" aria-hidden="true">
             <defs>
               <linearGradient id={id} x1="0" x2="1" y1="0" y2="1">
-                <stop stopColor="#ee92af" />
-                <stop offset="1" stopColor="#98549e" />
+                <stop stopColor="#f4d48e" />
+                <stop offset="1" stopColor="#af7929" />
               </linearGradient>
             </defs>
             {!compact && (

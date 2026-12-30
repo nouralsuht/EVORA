@@ -54,16 +54,29 @@ class BeautyAllowance
     {
         return match ($plan) {
             'free' => $this->limit(),
+            'plus' => 15,
             'premium' => $this->premiumLimit(),
             default => (int) (BeautyPlan::query()->where('code', $plan)->value('monthly_limit') ?? $this->limit()),
+        };
+    }
+
+    private function usedForPlan(?BeautyUsage $row, string $plan): int
+    {
+        $total = (int) ($row?->used ?? 0);
+        $premium = (int) ($row?->premium_used ?? 0);
+        return match ($plan) {
+            'premium' => $premium,
+            'free' => max(0, $total - $premium),
+            default => $total,
         };
     }
 
     public function summary(?string $user): array
     {
         $period = now('UTC')->format('Y-m');
-        $used = $user ? (int) (BeautyUsage::query()->where(['user_id' => $user, 'period' => $period])->value('used') ?? 0) : 0;
         $plan = $this->activePlan($user);
+        $row = $user ? BeautyUsage::query()->where(['user_id' => $user, 'period' => $period])->first() : null;
+        $used = $this->usedForPlan($row, $plan);
         $freeLimit = $this->limit();
         $premiumLimit = $this->premiumLimit();
         $limit = $this->planLimit($plan);
@@ -78,19 +91,20 @@ class BeautyAllowance
         if (!$lock->get()) throw new BeautyException(429, 'An AI request is already running. Please wait.', 'AI_BUSY');
         $period = now('UTC')->format('Y-m');
         $where = ['user_id' => $user, 'period' => $period];
-        $reserved = false;
+        $reserved = null;
         try {
-            DB::transaction(function () use ($where, $user, &$reserved) {
+            $reserved = DB::transaction(function () use ($where, $user) {
                 BeautyUsage::query()->insertOrIgnore([...$where, 'used' => 0]);
                 $row = BeautyUsage::query()->where($where)->lockForUpdate()->first();
-                $limit = $this->planLimit($this->activePlan($user));
-                if ($row->used >= $limit) throw new BeautyException(429, 'You have used this month\'s AI allowance.', 'AI_LIMIT_REACHED');
-                BeautyUsage::query()->where($where)->increment('used');
-                $reserved = true;
+                $plan = $this->activePlan($user);
+                if ($this->usedForPlan($row, $plan) >= $this->planLimit($plan)) throw new BeautyException(429, 'You have used this month\'s AI allowance.', 'AI_LIMIT_REACHED');
+                $counts = $plan === 'premium' ? ['used' => 1, 'premium_used' => 1] : ['used' => 1];
+                BeautyUsage::query()->where($where)->toBase()->incrementEach($counts);
+                return $counts;
             });
             return $task();
         } catch (\Throwable $e) {
-            if ($reserved) BeautyUsage::query()->where($where)->where('used', '>', 0)->decrement('used');
+            if ($reserved) BeautyUsage::query()->where($where)->where('used', '>', 0)->toBase()->decrementEach($reserved);
             throw $e;
         } finally {
             $lock->release();

@@ -59,7 +59,7 @@ function ReviewContent({ onClose, experience }) {
       <div className="space-y-2">
         <div className="mx-auto flex w-fit items-center gap-2 text-[var(--rose)]">
           <span className="w-5 border-t border-current opacity-40" aria-hidden="true" />
-          <span className="font-display text-sm tracking-[.17em]">LUMÉRA</span>
+          <span className="font-display text-sm tracking-[.17em]">EVORA</span>
           <span className="w-5 border-t border-current opacity-40" aria-hidden="true" />
         </div>
         <DialogTitle className="font-display text-3xl text-primary">

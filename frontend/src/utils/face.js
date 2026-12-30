@@ -84,7 +84,7 @@ function composite(ctx, ops) {
   }
 }
 function drawBrush(ctx, w, h, look, effect, strokes) {
-  const intensity = effect === "foundation" ? look.foundationIntensity : look.blushIntensity;
+  const intensity = look[`${effect}Intensity`];
   if (!look[`${effect}Enabled`] || !intensity || !strokes.length) return;
   const brush = getLayer(w, h);
   brush.lineCap = brush.lineJoin = "round";
@@ -92,7 +92,7 @@ function drawBrush(ctx, w, h, look, effect, strokes) {
     const [[x, y], ...rest] = points;
     const width = Math.min(w, h) * size;
     brush.globalCompositeOperation = erase ? "destination-out" : "source-over";
-    brush.filter = `blur(${Math.max(1, width * (erase ? 0.09 : 0.25))}px)`;
+    brush.filter = `blur(${Math.max(1, width * (erase || effect === "lip" ? 0.09 : 0.25))}px)`;
     brush.fillStyle = brush.strokeStyle = color;
     brush.lineWidth = width;
     brush.beginPath();
@@ -105,6 +105,11 @@ function drawBrush(ctx, w, h, look, effect, strokes) {
     for (const [px, py] of rest) brush.lineTo(px * w, py * h);
     brush.stroke();
   }
+  if (effect === "concealer") return composite(ctx, [["color", 0.22 * intensity], ["source-over", 0.22 * intensity]]);
+  if (effect === "highlighter") return composite(ctx, [["screen", 0.32 * intensity], ["source-over", 0.18 * intensity]]);
+  if (effect === "contour") return composite(ctx, [["multiply", 0.5 * intensity]]);
+  if (effect === "eye") return composite(ctx, [["multiply", 0.55 * intensity], ["source-over", 0.18 * intensity]]);
+  if (effect === "lip") return composite(ctx, [["multiply", 0.6 * intensity], ["source-over", 0.32 * intensity]]);
   const coverage =
     effect === "foundation" ? { light: 0.24, medium: 0.4, full: 0.58 }[look.foundationCoverage] : 0.64;
   composite(ctx, [
@@ -144,13 +149,23 @@ function whitenTeeth(ctx, w, h, mouth, strength) {
 /** Renders makeup into ctx following detected landmarks (normalized coords). */
 export function drawMakeup(ctx, w, h, mesh, look, brushes = {}) {
   if (brushes.foundation) drawBrush(ctx, w, h, look, "foundation", brushes.foundation);
-  drawBaseEffects(ctx, w, h, mesh, brushes.foundation ? { ...look, foundationEnabled: false } : look);
+  const base = { ...look };
+  if (brushes.foundation) base.foundationEnabled = false;
+  if (brushes.concealer) base.concealerEnabled = false;
+  if (brushes.contour) base.contourEnabled = false;
+  if (brushes.highlighter) base.highlighterEnabled = false;
+  drawBaseEffects(ctx, w, h, mesh, base);
+  for (const effect of ["concealer", "contour", "highlighter"]) {
+    if (brushes[effect]) drawBrush(ctx, w, h, look, effect, brushes[effect]);
+  }
   const P = (i) => [mesh[i].x * w, mesh[i].y * h];
   const [ax, ay] = P(234);
   const [bx, by] = P(454);
   const faceW = Math.hypot(bx - ax, by - ay) || w * 0.4;
   if (look.teethWhitening > 0) whitenTeeth(ctx, w, h, LIP_INNER.map(P), look.teethWhitening);
-  if (look.eyeEnabled && look.eyeIntensity > 0) {
+  if (brushes.eye) {
+    drawBrush(ctx, w, h, look, "eye", brushes.eye);
+  } else if (look.eyeEnabled && look.eyeIntensity > 0) {
     const I = look.eyeIntensity;
     const l = getLayer(w, h);
     l.filter = `blur(${Math.max(1, faceW * 0.016)}px)`;
@@ -210,7 +225,9 @@ export function drawMakeup(ctx, w, h, mesh, look, brushes = {}) {
       ["source-over", 0.16 * I],
     ]);
   }
-  if (look.lipEnabled && look.lipIntensity > 0) {
+  if (brushes.lip) {
+    drawBrush(ctx, w, h, look, "lip", brushes.lip);
+  } else if (look.lipEnabled && look.lipIntensity > 0) {
     const I = look.lipIntensity;
     const l = getLayer(w, h);
     l.filter = `blur(${Math.max(0.6, faceW * 0.004)}px)`;
@@ -236,7 +253,7 @@ export function drawMakeup(ctx, w, h, mesh, look, brushes = {}) {
 export function drawScene(ctx, source, w, h, mesh, look, split, brushes = {}) {
   ctx.clearRect(0, 0, w, h);
   ctx.drawImage(source, 0, 0, w, h);
-  if (!mesh && !brushes.foundation?.length && !brushes.blush?.length) return;
+  if (!mesh && !Object.values(brushes).some((strokes) => strokes?.length)) return;
   ctx.save();
   if (split !== null) {
     ctx.beginPath();
@@ -246,8 +263,9 @@ export function drawScene(ctx, source, w, h, mesh, look, split, brushes = {}) {
   if (mesh) {
     drawMakeup(ctx, w, h, mesh, look, brushes);
   } else {
-    if (brushes.foundation) drawBrush(ctx, w, h, look, "foundation", brushes.foundation);
-    if (brushes.blush) drawBrush(ctx, w, h, look, "blush", brushes.blush);
+    for (const effect of ["foundation", "concealer", "contour", "highlighter", "eye", "blush", "lip"]) {
+      if (brushes[effect]) drawBrush(ctx, w, h, look, effect, brushes[effect]);
+    }
   }
   ctx.restore();
   if (split !== null) {

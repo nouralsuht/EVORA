@@ -93,6 +93,33 @@ class RoutineSelection
                 $best = $state['rank'];
             }
         }
-        return end($states)['items'];
+        $chosen = end($states)['items'];
+        if ($this->budget === null || !$chosen) return $chosen;
+
+        // Keep the winning categories and fit. Split spare fils across categories
+        // with equally suitable alternatives, carrying unused shares forward.
+        $remaining = $this->budget - array_sum(array_column($chosen, 'cost'));
+        $alternatives = [];
+        foreach ($chosen as $category => $item) {
+            foreach ($groups[$category] as $option) {
+                $extra = $option['cost'] - $item['cost'];
+                if ($option['fit'] === $item['fit'] && $extra > 0 && $extra <= $remaining) {
+                    $alternatives[$category][$extra] ??= $option;
+                }
+            }
+        }
+
+        $pending = count($alternatives);
+        foreach ($alternatives as $category => $options) {
+            $share = intdiv($remaining, $pending--);
+            krsort($options);
+            foreach ($options as $extra => $option) {
+                if ($extra > $share) continue;
+                $chosen[$category] = $option;
+                $remaining -= $extra;
+                break;
+            }
+        }
+        return $chosen;
     }
 }

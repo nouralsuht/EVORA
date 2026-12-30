@@ -1,10 +1,12 @@
-import { Link } from "wouter";
+import { useEffect, useState } from "react";
+import { Link, Redirect } from "wouter";
+import { readSkinDraft } from "@/utils/skin-draft";
 import { skinHeading } from "@/utils/skin-heading";
 import { useUser } from "@/customer";
 import { ArrowUpRight, Check, Circle, Package, Palette, ScanFace } from "lucide-react";
 import { useGetBeautySummary } from "@workspace/api-client-react";
 import { Container } from "@/components/shell";
-import { SignInPrompt, Skel, UsageMeter, ErrorCard } from "@/components/brand";
+import { PageHeader, SignInPrompt, Skel, UsageMeter, ErrorCard } from "@/components/brand";
 import { CatalogRecommendations } from "@/components/catalog-recommendations";
 import { useI18n, formatDate } from "@/utils/i18n";
 import { apiErrorMessage } from "@/utils/api-helpers";
@@ -12,7 +14,29 @@ export default function Dashboard() {
   const { tr, lang } = useI18n();
   const { user, isSignedIn } = useUser();
   const { data, isLoading, error, refetch } = useGetBeautySummary();
-  const hour = new Date().getHours();
+  const [hour, setHour] = useState(() => new Date().getHours());
+  useEffect(() => {
+    let timer;
+    function syncGreeting() {
+      clearTimeout(timer);
+      const now = new Date();
+      const current = now.getHours();
+      setHour(current);
+      const next = new Date(now);
+      next.setHours(current < 12 ? 12 : current < 18 ? 18 : 24, 0, 0, 0);
+      timer = setTimeout(syncGreeting, next - now);
+    }
+    syncGreeting();
+    document.addEventListener("visibilitychange", syncGreeting);
+    window.addEventListener("focus", syncGreeting);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", syncGreeting);
+      window.removeEventListener("focus", syncGreeting);
+    };
+  }, []);
+  const draft = isSignedIn && readSkinDraft(user.id);
+  if (draft && draft.owner == null) return <Redirect to="/skin" replace />;
   const greet =
     hour < 12
       ? tr("Good morning", "صباح الخير")
@@ -37,24 +61,21 @@ export default function Dashboard() {
     : [];
   return (
     <Container>
-      <header className="mb-7 grid items-center gap-6 rounded-[2rem] border bg-card p-7 sm:p-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="flex flex-col items-start">
-          <h1 className="font-display text-4xl leading-tight text-primary sm:text-5xl">
-            {greet}
-            {user?.firstName ? `, ${user.firstName}` : ""}.
-          </h1>
-          <Link
+      <PageHeader
+        title={greet + (user?.firstName ? tr(",", "،") : ".")}
+        em={user?.firstName ? user.firstName + "." : undefined}
+      >
+        <UsageMeter className="w-full max-w-xs" />
+        <Link
             href={data?.profile ? "/routine" : "/skin"}
-            className="mt-5 inline-flex w-fit items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"
+            className="self-center inline-flex w-fit items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"
           >
             {data?.profile
               ? tr("Open your routine", "افتحي روتينك")
               : tr("Set up your skin profile", "جهّزي ملف بشرتك")}
             <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" />
           </Link>
-        </div>
-        <UsageMeter className="w-full max-w-xs lg:justify-self-end" />
-      </header>
+      </PageHeader>
 
       {!isSignedIn && <SignInPrompt />}
       {isSignedIn && isLoading && (
@@ -122,7 +143,7 @@ export default function Dashboard() {
 
           <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
             <section className="rounded-[1.6rem] bg-primary p-7 text-primary-foreground dark:bg-[var(--plum)] dark:text-[#fcfaf8]">
-              <p className="text-[11px] font-semibold tracking-[.2em] text-[#eacdd5]">
+              <p className="text-[11px] font-semibold tracking-[.2em] text-[#ebd6aa]">
                 {tr("YOUR NEXT STEPS", "خطواتك التالية")}
               </p>
               <ul className="mt-5 space-y-2">
@@ -135,10 +156,10 @@ export default function Dashboard() {
                       {s.done ? (
                         <Check className="h-4 w-4 text-[var(--champagne)]" />
                       ) : (
-                        <Circle className="h-4 w-4 text-[#eacdd5]/50" />
+                        <Circle className="h-4 w-4 text-[#ebd6aa]/85" />
                       )}
-                      <span className={s.done ? "text-[#eacdd5]/60 line-through" : ""}>{s.label}</span>
-                      <ArrowUpRight className="ms-auto h-4 w-4 opacity-60 rtl:-scale-x-100" />
+                      <span className={s.done ? "text-[#ebd6aa]/90 line-through" : ""}>{s.label}</span>
+                      <ArrowUpRight className="ms-auto h-4 w-4 opacity-90 rtl:-scale-x-100" />
                     </Link>
                   </li>
                 ))}
@@ -194,7 +215,7 @@ export default function Dashboard() {
             {data.latestAnalysis ? (
               <div className="mt-3">
                 <p className="text-xs text-muted-foreground">
-                  {formatDate(data.latestAnalysis.createdAt, lang)} · {skinHeading(data.latestAnalysis.skinType).title}
+                  {formatDate(data.latestAnalysis.createdAt, lang)} · {skinHeading(data.latestAnalysis.skinType).title || tr("Skin type not specified", "نوع البشرة غير محدد")}
                 </p>
                 <p className="font-display mt-2 text-xl leading-snug text-primary">
                   {data.latestAnalysis.summary}

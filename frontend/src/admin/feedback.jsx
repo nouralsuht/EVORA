@@ -5,8 +5,8 @@ import { adminRequest, pagePath, pageSummary } from "../Api.js";
 import { cssVariable, Pagination, ratings, stars } from "./shared.jsx";
 const experiences = ["Overall Experience", "Skin Analyses", "Saved Products", "Saved Looks"];
 const statusItems = [
-  { id: "new", label: "New", color: "#986884", icon: "•" },
-  { id: "in_progress", label: "In progress", color: "#ac91c7", icon: "◔" },
+  { id: "new", label: "New", color: "#98702c", icon: "•" },
+  { id: "in_progress", label: "In progress", color: "#edc87e", icon: "◔" },
   { id: "resolved", label: "Resolved", color: "#518c7b", icon: "✓" },
 ];
 function FeedbackInsights({ counts = {} }) {
@@ -24,21 +24,20 @@ function FeedbackInsights({ counts = {} }) {
       <div className="feedback-intro">
         <div>
           <h3>Customer feedback</h3>
-          <p>Track bug reports, suggestions, and their progress.</p>
         </div>
         <svg className="feedback-illustration" viewBox="0 0 150 110" aria-hidden="true">
           <path
             d="M52 49h76a8 8 0 0 1 8 8v29a8 8 0 0 1-8 8h-13l-13 12V94H52a8 8 0 0 1-8-8V57a8 8 0 0 1 8-8Z"
-            fill="#c9b9dc"
+            fill="var(--line)"
           />
           <path
             d="M17 20h88a9 9 0 0 1 9 9v34a9 9 0 0 1-9 9H43L25 88V72h-8a9 9 0 0 1-9-9V29a9 9 0 0 1 9-9Z"
-            fill="#fff8fc"
-            stroke="#805276"
+            fill="var(--soft)"
+            stroke="var(--accent)"
             strokeWidth="2"
           />
-          <path d="M27 39h65M27 52h44" stroke="#b47591" strokeWidth="4" strokeLinecap="round" />
-          <path d="M126 7v19m-9-9h18" stroke="#895b80" strokeWidth="2" strokeLinecap="round" />
+          <path d="M27 39h65M27 52h44" stroke="var(--gold)" strokeWidth="4" strokeLinecap="round" />
+          <path d="M126 7v19m-9-9h18" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
         </svg>
       </div>
       <section className="feedback-chart" aria-labelledby="feedback-chart-title">
@@ -49,7 +48,7 @@ function FeedbackInsights({ counts = {} }) {
             aria-hidden="true"
             style={cssVariable(
               "--segments",
-              bands.length ? `conic-gradient(${bands.join(", ")})` : "#efe6ee",
+              bands.length ? `conic-gradient(${bands.join(", ")})` : "var(--soft)",
             )}
           >
             <strong>{total}</strong>

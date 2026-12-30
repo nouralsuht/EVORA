@@ -1,3 +1,4 @@
+import { useTheme } from "next-themes";
 import { Link } from "wouter";
 import { useUser } from "@/customer";
 import { LockKeyhole, Sparkle } from "lucide-react";
@@ -5,32 +6,25 @@ import { useGetBeautySummary } from "@workspace/api-client-react";
 import { useI18n, formatDate } from "@/utils/i18n";
 import { cn } from "@/utils/utils";
 export function Logo({ className }) {
+  const { resolvedTheme } = useTheme();
+  const file = resolvedTheme === "dark" ? "evora-ivory.svg" : "evora-charcoal.png";
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-2 font-display text-[1.35rem] font-semibold tracking-[0.08em] text-primary",
-        className,
-      )}
-    >
-      <svg viewBox="0 0 96 96" className="h-7 w-7" aria-hidden>
-        <rect width="96" height="96" rx="28" fill="#4b344b" />
-        <path
-          d="M48 16c2.6 17.4 14.6 29.4 32 32-17.4 2.6-29.4 14.6-32 32-2.6-17.4-14.6-29.4-32-32 17.4-2.6 29.4-14.6 32-32z"
-          fill="#eacdd5"
-        />
-        <circle cx="71" cy="25" r="4" fill="#c9a26b" />
-      </svg>
-      LUMÉRA
-    </span>
+    <img
+      src={import.meta.env.BASE_URL + file}
+      width={2172}
+      height={724}
+      alt="EVORA"
+      className={cn("evora-logo block h-auto w-28 sm:w-32", className)}
+    />
   );
 }
 export function PageHeader({ eyebrow, title, em, children }) {
   return (
     <header className="rise mb-10 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
       <div className="max-w-2xl">
-        <p className="eyebrow flex items-center gap-2">
+        {eyebrow && <p className="eyebrow flex items-center gap-2">
           <Sparkle className="h-3 w-3" /> {eyebrow}
-        </p>
+        </p>}
         <h1 className="font-display mt-3 text-4xl leading-[1.05] text-primary md:text-[3.4rem]">
           {title} {em && <em className="display-em">{em}</em>}
         </h1>
@@ -45,7 +39,7 @@ export function SignInPrompt({ title, body, compact }) {
     <div
       data-testid="prompt-sign-in"
       className={cn(
-        "relative overflow-hidden rounded-[1.6rem] border border-[#eacdd5] dark:border-border bg-gradient-to-br from-[#f8f0f3] to-[#fcfaf8] dark:from-card dark:to-card",
+        "relative overflow-hidden rounded-[1.6rem] border border-[#ebd6aa] dark:border-border bg-gradient-to-br from-[#f7f2e8] to-[#fcfaf8] dark:from-card dark:to-card",
         compact ? "p-5" : "p-8 md:p-10",
       )}
     >
@@ -80,11 +74,12 @@ export function SignInPrompt({ title, body, compact }) {
     </div>
   );
 }
-export function UsageMeter({ className }) {
+export function UsageMeter({ className, showUpgrade = true }) {
   const { tr, lang } = useI18n();
   const { isSignedIn } = useUser();
   const { data } = useGetBeautySummary();
   if (!isSignedIn || !data) return null;
+  const exhausted = data.aiRemaining === 0 && data.plan === "free";
   const pct = data.aiLimit ? (data.aiUsed / data.aiLimit) * 100 : 0;
   return (
     <div data-testid="meter-ai-usage" className={cn("rounded-2xl border bg-card px-4 py-3", className)}>
@@ -98,10 +93,25 @@ export function UsageMeter({ className }) {
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
         <div
-          className="h-full origin-left rounded-full bg-gradient-to-r from-[var(--orchid)] to-[var(--rose)] transition-transform duration-700 rtl:origin-right"
+          className="h-full origin-left rounded-full bg-gradient-to-r from-[var(--orchid)] to-[var(--champagne)] transition-transform duration-700 rtl:origin-right"
           style={{ transform: `scaleX(${Math.min(1, pct / 100)})` }}
         />
       </div>
+      {exhausted && showUpgrade && (
+        <div role="status" className="mt-3 border-t border-primary/15 pt-3">
+          <p className="text-sm font-semibold text-primary">
+            {tr("You’ve used all your free AI actions this month.", "خلصت محاولاتك المجانية لهذا الشهر.")}
+          </p>
+          <Link
+            href="/plans"
+            data-testid="link-upgrade-ai"
+            className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+          >
+            <Sparkle aria-hidden="true" className="size-4" />
+            {tr("Upgrade for more AI actions", "اشتركي لمحاولات إضافية")}
+          </Link>
+        </div>
+      )}
       <p className="mt-1.5 text-[11px] text-muted-foreground">
         {tr("Resets", "تتجدد في")} {formatDate(data.resetAt, lang)} · {tr("Failed AI attempts are refunded.", "المحاولات الفاشلة لا تُحتسب.")}
       </p>
@@ -109,7 +119,7 @@ export function UsageMeter({ className }) {
   );
 }
 export function Skel({ className }) {
-  return <div className={cn("animate-pulse rounded-2xl bg-[#f4e7ed] dark:bg-muted", className)} />;
+  return <div className={cn("animate-pulse rounded-2xl bg-[#eee6d6] dark:bg-muted", className)} />;
 }
 export function EmptyState({ icon, title, body, action }) {
   return (

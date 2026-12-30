@@ -33,14 +33,41 @@ PROMPT;
         return $image;
     }
 
+    private static function completionObject(mixed $content): ?array
+    {
+        if (is_array($content)) {
+            $content = implode('', array_column($content, 'text'));
+        }
+        if (!is_string($content)) return null;
+
+        // Ignore reasoning and presentation wrappers. Never repair partial JSON.
+        $text = preg_replace('/^\s*<think>.*?<\/think>/is', '', $content);
+        $start = strpos($text, '{');
+        $end = strrpos($text, '}');
+        if ($start === false || $end === false || $end <= $start) return null;
+        if (str_contains(substr($text, 0, $start), '[')) return null;
+
+        $data = json_decode(substr($text, $start, $end - $start + 1), true);
+        return is_array($data) && !array_is_list($data) ? $data : null;
+    }
+
     private function task(string $instructions, string $text, array $images, string $schema, ?string $language = null): array
     {
         // Select one provider before sending photos. Never forward failed requests to another provider.
         $imageOptions = [];
-        if ($schema === 'SkinAnalysis' && filled(config('beauty.gemini_key'))) {
+        $fallback = null;
+        $geminiModel = match ($schema) {
+            'SkinAnalysis' => config('beauty.gemini_model'),
+            'ProductReading' => config('beauty.gemini_label_model'),
+            default => null,
+        };
+        if (filled($geminiModel) && filled(config('beauty.gemini_key'))) {
             $key = config('beauty.gemini_key');
+            if ($schema === 'SkinAnalysis') {
+                $fallback = config('beauty.gemini_skin_fallback');
+            }
             $url = 'https://generativelanguage.googleapis.com/v1beta/openai';
-            $payload = ['model' => config('beauty.gemini_model'), 'max_tokens' => 8192, 'response_format' => ['type' => 'json_object']];
+            $payload = ['model' => $geminiModel, 'max_tokens' => 8192, 'response_format' => ['type' => 'json_object']];
         } elseif (config('beauty.nvidia_key')) {
             $key = config('beauty.nvidia_key');
             $url = 'https://integrate.api.nvidia.com/v1';
@@ -68,18 +95,33 @@ PROMPT;
                 $client->withOptions(['curl' => [CURLOPT_SSL_OPTIONS => CURLSSLOPT_NATIVE_CA]]);
             }
             // Leave room for cleanup within BeautyAllowance's 105-second execution limit.
-            $deadline = hrtime(true) + ($schema === 'SkinAnalysis' ? 90 : 75) * 1_000_000_000;
+            $routine = $schema === 'BeautyRoutine';
+            $deadline = hrtime(true) + ($schema === 'SkinAnalysis' || $routine ? 90 : 75) * 1_000_000_000;
             for ($attempt = 0; $attempt < 3; $attempt++) {
                 $remaining = max(1, (int) floor(($deadline - hrtime(true)) / 1_000_000_000));
-                $response = $client->timeout($remaining)->post(rtrim($url, '/').'/chat/completions', $payload);
+                $switchable = filled($fallback) && $fallback !== $geminiModel;
+                $timeout = $switchable && $attempt < 2 ? min(38, $remaining) : $remaining;
+                // Reserve time for one retry if the routine connection drops.
+                if ($routine && $attempt === 0) $timeout = min(48, $remaining);
+                try {
+                    $response = $client->timeout($timeout)->post(rtrim($url, '/').'/chat/completions', $payload);
+                } catch (\Illuminate\Http\Client\ConnectionException $failure) {
+                    if ($routine && $attempt === 0 && $deadline - hrtime(true) > 10_000_000_000) {
+                        usleep(500000);
+                        continue;
+                    }
+                    if (!$switchable || $attempt === 2 || $deadline - hrtime(true) < 2_000_000_000) throw $failure;
+                    $payload['model'] = $payload['model'] === $geminiModel ? $fallback : $geminiModel;
+                    continue;
+                }
                 if ($response->successful()) {
-                    $content = $response->json('choices.0.message.content');
-                    $content = is_string($content) ? trim($content) : '';
-                    $content = preg_replace('/^\x60{3}(?:json)?\s*(.*?)\s*\x60{3}$/is', '$1', $content);
-                    $output = json_decode($content, true);
+                    $choice = $response->json('choices.0') ?? [];
+                    $output = self::completionObject($choice['message']['content'] ?? null);
+                    if ($output !== null) break;
 
-                    if (is_array($output)) break;
-                    if ($schema !== 'BeautyRoutine' || $attempt === 2 || $deadline - hrtime(true) < 2_000_000_000) {
+                    $canRetry = in_array($choice['finish_reason'] ?? null, [null, 'stop', 'length'], true)
+                        && empty($choice['message']['refusal']);
+                    if (!$canRetry || $attempt === 2 || $deadline - hrtime(true) < 2_000_000_000) {
                         throw new \JsonException('AI completion did not contain a usable JSON object.');
                     }
 
@@ -89,7 +131,11 @@ PROMPT;
 
                 if (!in_array($response->status(), [429, 500, 502, 503, 504])) break;
                 if ($attempt === 2 || $deadline - hrtime(true) < 2_000_000_000) break;
-                usleep(300000 * ($attempt + 1));
+                // Keep retries on the same Gemini endpoint and within the original time budget.
+                if ($response->status() === 503 && $switchable) {
+                    $payload['model'] = $payload['model'] === $geminiModel ? $fallback : $geminiModel;
+                }
+                usleep(500000 * (1 << $attempt));
             }
             if (!$response->successful()) {
                 $code = $response->json('error.code');
@@ -107,7 +153,16 @@ PROMPT;
                 throw new \RuntimeException('Upstream AI failure');
             }
             if (!is_array($output)) throw new \RuntimeException('Invalid AI output');
-            if ($schema === 'ProductReading') $output['confirmed'] = false;
+            if ($schema === 'SkinAnalysis' && is_array($output['observations'] ?? null)) {
+                foreach ($output['observations'] as $index => $item) {
+                    if (is_array($item)) $output['observations'][$index]['regions'] = SkinReading::regions($item);
+                }
+            }
+            if ($schema === 'ProductReading') {
+                unset($output['thumbnail']);
+                $output['confirmed'] = false;
+                if (!is_string($output['timing'] ?? null)) $output['timing'] = '';
+            }
             $checked = $language !== null ? [...$output, 'id' => 0, 'createdAt' => now()->toISOString(), 'language' => $language] : $output;
             $normalized = Contract::input($schema, $checked);
             if ($language !== null) unset($normalized['id'], $normalized['createdAt'], $normalized['language']);
@@ -121,9 +176,14 @@ PROMPT;
             \Illuminate\Support\Facades\Log::warning('Beauty AI task failed', [
                 'type' => $exception::class,
                 'curl_errno' => $errno,
+                'schema' => $schema,
+                'attempts' => ($attempt ?? 0) + 1,
             ]);
             if ($errno === 28) {
                 throw new BeautyException(502, 'AI request timed out.', 'AI_TIMEOUT');
+            }
+            if ($exception instanceof \RuntimeException || $exception instanceof \Illuminate\Http\Client\ConnectionException) {
+                throw new BeautyException(502, 'AI service unavailable.', 'AI_UNAVAILABLE');
             }
             throw new BeautyException(502, 'AI returned no usable response. Your allowance was restored.', 'AI_INVALID_RESPONSE');
         }
@@ -140,7 +200,8 @@ Estimate skinType from the user's skin-feel answers. Use facial shine and dry-lo
 Format skinType as a short localized title followed by one brief explanation in parentheses. Mention only supporting evidence actually present. Keep uncertainty in the title when applicable.
 For usable images, write summary as one or two natural sentences about the skin itself. Lead with the most noticeable visible feature, its location and extent, then a secondary finding if helpful. Do not describe photo quality, lighting or suitability in summary. Keep those details in limitations. Do not invent findings or repeat the skinType heading.
 Give each suggested action only once. Use one topic per list item. Combine related details for the same product in one suggestion, including all sun protection guidance. Remove paraphrases and repeated advice before returning JSON.
-JSON shape: {"usable":boolean,"summary":string,"skinType":string,"observations":[{"name":string,"description":string,"visibility":"not_visible"|"slight"|"noticeable"|"uncertain"}],"suggestions":[string],"limitations":string,"seekProfessional":string}.
+JSON shape: {"usable":boolean,"summary":string,"skinType":string,"observations":[{"name":string,"description":string,"visibility":"not_visible"|"slight"|"noticeable"|"uncertain","regions":[[ymin,xmin,ymax,xmax]]}],"suggestions":[string],"limitations":string,"seekProfessional":string}.
+Use stable name keys flat_marks, raised_spots, texture, pores, under_eye, lip_flaking, facial_flaking, shine. Localize descriptions. For each slight or noticeable observation provide 1 to 6 tight bounding boxes around the actual visible feature clusters using Gemini box_2d coordinates [ymin,xmin,ymax,xmax] as integers normalized to 0..1000 relative to the entire original image. Origin is top left as displayed, x increases right, y increases down. Never mirror. Separate left and right areas. Locate individual spots or close clusters, not entire face zones. Return regions: [] for not_visible, uncertain or unreliable localization. Never guess positions.
 Include up to 8 observations for usable images. Explain lighting/camera limits. Only gentle/basic cosmetic care, no medicines or strong actives. seekProfessional must advise a qualified clinician for persistent, painful, changing, bleeding or concerning issues, not an alarmist diagnosis.
 PROMPT, 'Questionnaire (untrusted user data): '.json_encode($profile), [$image], 'SkinAnalysis', $language);
     }
@@ -150,7 +211,8 @@ PROMPT, 'Questionnaire (untrusted user data): '.json_encode($profile), [$image],
         return $this->task(<<<PROMPT
 Read visible product label text only. First image is front, optional second is back.
 Explanatory prose in {$language}; preserve product/ingredient names as printed.
-JSON shape: {"readable":boolean,"note":string,"name":string,"brand":string,"category":string,"ingredients":string,"instructions":string,"confirmed":false}.
+JSON shape: {"readable":boolean,"note":string,"name":string,"brand":string,"category":string,"ingredients":string,"instructions":string,"timing":string,"confirmed":false}.
+For timing, summarize only explicit time of day or frequency printed on the packaging in {$language}, at most 120 characters. If not printed or unclear, return an empty string. Do not infer a schedule from the brand or category.
 Only transcribe visible ingredients/instructions. Unknown text stays empty, never fill from memory. If name illegible or not a cosmetic product, readable=false; for unreadable name use "Unknown" only to satisfy the nonempty name field. Category is cautious classification from visible text. Always confirmed=false. Explain missing information and ask user to verify exact product/version/ingredients. Never claim checking a database.
 PROMPT, 'Extract the cosmetic product label; unknown text must remain blank.', $images, 'ProductReading');
     }

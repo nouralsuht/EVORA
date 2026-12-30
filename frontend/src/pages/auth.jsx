@@ -1,39 +1,37 @@
+import "./auth.css";
 import { useState } from "react";
-import { Link, Redirect } from "wouter";
-import { Eye, EyeOff } from "lucide-react";
+import { Link, Redirect, useLocation } from "wouter";
+import { Eye, EyeOff, ArrowUpRight } from "lucide-react";
 import { useUser, authRequest } from "@/customer";
-import { Sparkle } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useI18n } from "@/utils/i18n";
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
-function AuthFrame({ children }) {
+export function AccountPage() {
+  const [path] = useLocation();
+  const register = path.startsWith("/sign-up");
+  const reduced = useReducedMotion();
   const { tr } = useI18n();
   return (
-    <div className="grid min-h-[calc(100dvh-4rem)] grid-cols-1 lg:grid-cols-2">
-      <div className="relative hidden overflow-hidden lg:block">
-        <img
-          src={`${import.meta.env.BASE_URL}images/hero-lavender.webp`}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#2a1d2c]/85 via-[#2a1d2c]/20 to-transparent" />
-        <div className="absolute bottom-12 start-12 max-w-md text-[#fcfaf8]">
-          <Sparkle className="twinkle h-6 w-6 text-[var(--champagne)]" />
-          <p className="font-display mt-4 text-5xl leading-[1.05]">
-            {tr("Your beauty.", "جمالك.")}{" "}
-            <em className="italic text-[#eacdd5]">
-              {tr("Your rules.", "قواعدك.")}
-            </em>
-          </p>
-          <p className="mt-4 text-sm text-[#eacdd5]">
-            {tr(
-              "Skin analysis photos are saved in your account. You can delete them from your history.",
-              "تُحفظ صور تحليل البشرة في حسابك، ويمكنك حذفها من سجل التحليلات.",
-            )}
-          </p>
-        </div>
-      </div>
-      <div className="lumera-auth aura flex min-w-0 items-center justify-center px-4 py-12">
-        {children}
+    <div className="account-layout" data-mode={register ? "register" : "login"}>
+
+      <figure className="account-portrait">
+        <img src={import.meta.env.BASE_URL + "images/editorial/rose.jpg"} alt="" />
+        <figcaption>
+          {tr("Your beauty.", "جمالك.")} <em>{tr("Your rules.", "بطريقتك.")}</em>
+        </figcaption>
+      </figure>
+      <div className="lumera-auth">
+        <AnimatePresence initial={false} mode="wait">
+          <motion.div
+            key={register ? "register" : "login"}
+            className="account-fields"
+            initial={{ opacity: 0, y: reduced ? 0 : 14 }}
+            animate={{ opacity: 1, y: 0, transition: { duration: reduced ? 0 : 0.38, delay: reduced ? 0 : 0.12 } }}
+            exit={{ opacity: 0, y: reduced ? 0 : -8, transition: { duration: reduced ? 0 : 0.18 } }}
+          >
+            <AccountForm register={register} />
+          </motion.div>
+        </AnimatePresence>
       </div>
     </div>
   );
@@ -45,6 +43,8 @@ function AccountForm({ register = false }) {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [confirmVisible, setConfirmVisible] = useState(false);
+  const [mismatch, setMismatch] = useState(false);
   const [error, setError] = useState(() => {
     const reason = new URLSearchParams(location.search).get("error");
     if (reason === "existing")
@@ -62,11 +62,7 @@ function AccountForm({ register = false }) {
   if (isSignedIn) return <Redirect to="/dashboard" />;
   const purpose = reset ? "reset" : register ? "register" : "login";
   const needsCode = register || reset;
-  const title = reset
-    ? tr("Reset password", "إعادة تعيين كلمة المرور")
-    : register
-      ? tr("Create your space", "أنشئي مساحتك")
-      : tr("Welcome back", "مرحبًا بعودتك");
+  const title = tr("Reset password", "إعادة تعيين كلمة المرور");
   const subtitle = sent
     ? tr(
         "Enter the six-digit code we sent to your email.",
@@ -74,18 +70,16 @@ function AccountForm({ register = false }) {
       )
     : reset
       ? tr("Enter your account email", "أدخلي بريد حسابك")
-      : register
-        ? tr(
-            "Your profile, shelf and looks in one place",
-            "ملفك ورفّك وإطلالاتك في مكان واحد",
-          )
-        : tr(
-            "Sign in to your LUMÉRA space",
-            "سجّلي الدخول إلى مساحتك في LUMÉRA",
-          );
+      : null;
   async function submit(event) {
     event.preventDefault();
-    const data = Object.fromEntries(new FormData(event.currentTarget));
+    const { confirmPassword, ...data } = Object.fromEntries(new FormData(event.currentTarget));
+    if (register && confirmPassword !== data.password) {
+      setError("");
+      setMismatch(true);
+      event.currentTarget.elements.confirmPassword.focus();
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -123,29 +117,21 @@ function AccountForm({ register = false }) {
     }
   }
   const field =
-    "auth-formFieldInput mt-1.5 h-11 w-full rounded-[0.9rem] border border-[#eadde5] bg-[#fcfaf8] px-3 text-sm outline-none focus:ring-2 focus:ring-primary/40 dark:border-[#45354d] dark:bg-[#2c2033]";
+    "auth-formFieldInput mt-1.5 h-11 w-full rounded-[0.9rem] border border-[#e1d8c8] bg-[#fcfaf8] px-3 text-sm outline-none focus:ring-2 focus:ring-primary/40 dark:border-[#49463f] dark:bg-[#191918]";
   const link =
-    "font-semibold text-[#a3527a] hover:underline dark:text-[#e3a3c3]";
+    "font-semibold text-[#825b1f] hover:underline dark:text-[#ebc67e]";
   return (
-    <AuthFrame>
-      <div className="w-[440px] max-w-full rounded-[1.8rem] border border-[#eadde5] bg-[#fffafc] px-6 py-8 text-[#31263a] shadow-[0_30px_80px_-30px_rgba(75,52,75,.35)] sm:px-10 dark:border-[#45354d] dark:bg-[#221829] dark:text-[#f6eef8]">
-        <Link href="/">
-          <img
-            className="mx-auto mb-4 h-12 max-w-[150px]"
-            src={basePath + "/logo.svg"}
-            alt="LUMÉRA"
-          />
-        </Link>
-        <h1 className="font-display text-center text-[1.9rem] font-medium text-[#4b344b] dark:text-[#e3c2d6]">
-          {title}
+    <>
+        <h1 className="font-display">
+          {reset ? title : register
+            ? <>{tr("Create ", "أنشئي ")}<em>{tr("account", "حسابك")}</em></>
+            : <>{tr("Welcome ", "مرحبًا ")}<em>{tr("back", "بعودتك")}</em></>}
         </h1>
-        <p className="mt-1 mb-6 text-center text-sm text-muted-foreground">
-          {subtitle}
-        </p>
+        {subtitle && <p className="mt-2 mb-4 text-sm text-muted-foreground">{subtitle}</p>}
         {!reset && !sent && (
           <>
             <a
-              className="auth-socialButtonsBlockButton flex h-11 items-center justify-center gap-3 rounded-[0.9rem] border text-sm font-medium"
+              className="auth-socialButtonsBlockButton mt-5 flex h-11 items-center justify-center gap-3 rounded-full border border-input text-sm font-medium"
               href={
                 (import.meta.env.VITE_API_ORIGIN || "http://127.0.0.1:8027") +
                 "/auth/google"
@@ -176,14 +162,14 @@ function AccountForm({ register = false }) {
               </svg>
               {tr("Continue with Google", "المتابعة باستخدام Google")}
             </a>
-            <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+            <div className="my-3 flex items-center gap-3 text-xs text-muted-foreground">
               <hr className="flex-1" />
               {tr("or", "أو")}
               <hr className="flex-1" />
             </div>
           </>
         )}
-        <form onSubmit={submit} className="space-y-4 text-sm font-medium">
+        <form onSubmit={submit} className="account-form text-sm font-medium">
           {register && (
             <label className="block">
               {tr("Name", "الاسم")}
@@ -230,6 +216,7 @@ function AccountForm({ register = false }) {
                 <input
                   required
                   name="password"
+                  onChange={() => setMismatch(false)}
                   type={visible ? "text" : "password"}
                   className={field + " pe-12"}
                   autoComplete={needsCode ? "new-password" : "current-password"}
@@ -250,6 +237,39 @@ function AccountForm({ register = false }) {
               </div>
             </label>
           )}
+          {register && (
+            <div>
+              <label htmlFor="confirm-password">{tr("Confirm password", "تأكيد كلمة المرور")}</label>
+              <div className="relative">
+                <input
+                  id="confirm-password"
+                  name="confirmPassword"
+                  type={confirmVisible ? "text" : "password"}
+                  className={field + " pe-12"}
+                  autoComplete="new-password"
+                  required
+                  maxLength={72}
+                  aria-invalid={mismatch}
+                  aria-describedby={mismatch ? "password-mismatch" : undefined}
+                  onChange={() => setMismatch(false)}
+                />
+                <button
+                  type="button"
+                  className="auth-formFieldInputShowPasswordButton absolute end-3 top-[19px]"
+                  onClick={() => setConfirmVisible(!confirmVisible)}
+                  aria-label={tr("Toggle password confirmation visibility", "إظهار أو إخفاء تأكيد كلمة المرور")}
+                  aria-pressed={confirmVisible}
+                >
+                  {confirmVisible ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
+              {mismatch && (
+                <p id="password-mismatch" role="alert" className="mt-2 text-destructive">
+                  {tr("Passwords do not match.", "كلمتا المرور غير متطابقتين.")}
+                </p>
+              )}
+            </div>
+          )}
           {!needsCode && (
             <button
               type="button"
@@ -269,15 +289,17 @@ function AccountForm({ register = false }) {
           )}
           <button
             disabled={busy}
-            className="auth-formButtonPrimary h-11 w-full rounded-[0.9rem] bg-[#4b344b] font-semibold text-[#fcfaf8] disabled:opacity-60 dark:bg-[#e3c2d6] dark:text-[#24182a]"
+            className="auth-formButtonPrimary h-11 w-full rounded-[0.9rem] bg-[#242321] font-semibold text-[#fcfaf8] disabled:opacity-60 dark:bg-[#f1d59b] dark:text-[#201d17]"
           >
             {busy
               ? "…"
               : sent
                 ? tr("Verify", "تأكيد")
-                : tr("Continue", "متابعة")}
+                : needsCode ? tr("Send verification code", "إرسال رمز التحقق") : tr("Sign in", "تسجيل الدخول")}
+            {!busy && <ArrowUpRight size={17} aria-hidden="true" className="rtl:-scale-x-100" />}
           </button>
         </form>
+        {register && !sent && <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{tr("Skin analysis photos are saved in your account. You can delete them from your history.", "تُحفظ صور تحليل البشرة في حسابك، ويمكنك حذفها من سجل التحليلات.")}</p>}
         {sent && (
           <button
             className={link + " mt-3 text-sm"}
@@ -292,7 +314,7 @@ function AccountForm({ register = false }) {
             )}
           </button>
         )}
-        <p className="mt-6 text-center text-sm text-muted-foreground">
+        <p className="mt-4 text-center text-sm text-muted-foreground">
           {reset ? (
             <button
               className={link}
@@ -320,13 +342,6 @@ function AccountForm({ register = false }) {
             </>
           )}
         </p>
-      </div>
-    </AuthFrame>
+    </>
   );
-}
-export function SignInPage() {
-  return <AccountForm />;
-}
-export function SignUpPage() {
-  return <AccountForm register />;
 }

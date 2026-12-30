@@ -77,7 +77,6 @@ export function Customers({ token, active }) {
       <header className="customer-hero">
         <div>
           <h1 id="customers-title">Customers</h1>
-          <p>Saved beauty profiles and skin analysis activity.</p>
         </div>
       </header>
       <div className="customer-metrics" aria-label="Customer totals">

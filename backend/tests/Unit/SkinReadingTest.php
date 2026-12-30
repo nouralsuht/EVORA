@@ -7,6 +7,18 @@ use PHPUnit\Framework\TestCase;
 
 class SkinReadingTest extends TestCase
 {
+    public function test_marks_only_use_valid_localized_visible_regions(): void
+    {
+        $box = [610, 250, 660, 300];
+        $input = ['regions' => [$box, [5, 3], [0, 0, 1000, 1000], [20, 90, 30, 10],
+            [-1, 10, 50, 80], [5, 950, 20, 1001], ['x', 20, 30, 40]]];
+        self::assertSame([$box], SkinReading::regions(['visibility' => 'noticeable'] + $input));
+        foreach (['not_visible', 'uncertain'] as $visibility) {
+            self::assertSame([], SkinReading::regions(compact('visibility') + $input));
+        }
+        self::assertSame([], SkinReading::regions(['visibility' => 'slight']));
+    }
+
     public function test_quality_only_summary_uses_visible_findings_and_drops_repeated_advice(): void
     {
         $reading = SkinReading::refine([

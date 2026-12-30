@@ -22,8 +22,14 @@ class BeautyStripeController
 
     private function stripe()
     {
-        return Http::baseUrl('https://api.stripe.com/v1')->withToken(config('services.stripe.secret'))
+        $client = Http::baseUrl('https://api.stripe.com/v1')->withToken(config('services.stripe.secret'))
             ->asForm()->connectTimeout(5)->timeout(12);
+
+        if (PHP_OS_FAMILY === 'Windows' && defined('CURLSSLOPT_NATIVE_CA')) {
+            $client->withOptions(['curl' => [CURLOPT_SSL_OPTIONS => CURLSSLOPT_NATIVE_CA]]);
+        }
+
+        return $client;
     }
 
     public function checkout(Request $request, CustomerIdentity $identity): JsonResponse
@@ -40,7 +46,11 @@ class BeautyStripeController
             }
             if ($row->checkout_id) {
                 $previous = $this->stripe()->get('checkout/sessions/'.$row->checkout_id)->throw()->json();
-                if ($previous['status'] === 'open') return $previous['url'];
+                if ($previous['status'] === 'open') {
+                    $items = $this->stripe()->get('checkout/sessions/'.$row->checkout_id.'/line_items')->throw();
+                    if ($items->json('data.0.price.id') === $price) return $previous['url'];
+                    $this->stripe()->post('checkout/sessions/'.$row->checkout_id.'/expire')->throw();
+                }
                 abort_if($previous['status'] === 'complete' && !$row->subscription_id, 409, 'Your subscription is being confirmed.');
             }
             $plans = config('services.stripe.plans_url');
@@ -77,7 +87,7 @@ class BeautyStripeController
             $id = $session['subscription'];
             $subscription = $this->stripe()->get('subscriptions/'.$id)->throw()->json();
             $priceMatches = collect($subscription['items']['data'])->contains(
-                fn ($item) => $item['price']['id'] === config('services.stripe.premium_price')
+                fn ($item) => $this->isPremiumPrice($item['price']['id'])
             );
             $status = $priceMatches ? $subscription['status'] : 'unmapped';
             $rows->update(['subscription_id' => $id, 'status' => $status]);
@@ -117,7 +127,7 @@ class BeautyStripeController
             if (!$row) return;
             $subscription = $this->stripe()->get('subscriptions/'.$id)->throw()->json();
             $priceMatches = collect($subscription['items']['data'])->contains(
-                fn ($item) => $item['price']['id'] === config('services.stripe.premium_price')
+                fn ($item) => $this->isPremiumPrice($item['price']['id'])
             );
             $rows->where('user_id', $row->user_id)->update([
                 'subscription_id' => $id,
@@ -126,5 +136,13 @@ class BeautyStripeController
         });
 
         return response()->json(['received' => true]);
+    }
+
+    private function isPremiumPrice(string $id): bool
+    {
+        return $id !== '' && in_array($id, [
+            config('services.stripe.premium_price'),
+            config('services.stripe.previous_premium_price'),
+        ], true);
     }
 }

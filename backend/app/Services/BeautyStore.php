@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\BeautyProduct;
 use App\Models\BeautyRoutine;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -13,6 +14,10 @@ class BeautyStore
         $data = json_decode($row->data, true, 512, JSON_THROW_ON_ERROR);
         if (isset($row->catalog_id)) {
             $data['catalogId'] = $row->catalog_id;
+            // Older recommendations were saved with confirmed=false.
+            if ($row instanceof BeautyProduct) {
+                $data['confirmed'] = true;
+            }
         }
 
         return [...$data, 'id' => (int) $row->id, 'createdAt' => Carbon::parse($row->created_at, 'UTC')->toISOString()];

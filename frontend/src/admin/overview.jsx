@@ -66,7 +66,6 @@ export function Overview({ token, initialData }) {
       <div className="dashboard-heading">
         <div>
           <h1 className="dashboard-title">Analytics overview</h1>
-          <p>Skin analysis, saved activity and customer feedback.</p>
         </div>
       </div>
       <div className="stats-grid">
@@ -84,7 +83,7 @@ export function Overview({ token, initialData }) {
             Refresh overview
           </button>
         </div>
-        <p>Counts accounts with activity or membership records in LUMÉRA.</p>
+        <p>Counts accounts with activity or membership records in EVORA.</p>
         <div id="overview-plans" className="stats-grid">
           {data.planCounts.map((plan) => (
             <article key={plan.name}>

@@ -1,0 +1,73 @@
+.evora-inner:has(.account-layout) {
+  background:radial-gradient(ellipse at 12% 15%,#c59a5020,transparent 52%),hsl(var(--background));
+}
+.evora-inner:has(.account-layout) > .landing-nav {
+  position:relative;top:0;background:transparent;border:none;box-shadow:none;backdrop-filter:none;
+}
+.account-layout {
+  display:grid;grid-template-columns: 43fr 57fr;
+  width:min(1080px,92vw);margin:clamp(14px,4svh,60px) auto 0;
+  border:1px solid hsl(var(--border));border-radius:30px;overflow:hidden;
+  background:hsl(var(--card));box-shadow:0 24px 70px -32px #35230738;
+}
+.account-portrait {position:relative;overflow:hidden;background:#baa184}
+.account-portrait img {position:absolute;width:100%;height:100%;object-fit:cover;object-position:center 40%}
+.account-portrait figcaption {
+  position:absolute;inset:auto 0 0;padding:35% 8% 9%;color:white;
+  background:linear-gradient(transparent,#191108cc);
+  font:300 clamp(42px,4.5vw,64px)/.98 var(--app-font-serif);letter-spacing:-.045em;
+}
+.account-portrait em {display:block;color:#f8dba0}
+.lumera-auth {display:grid;place-items:center;padding:clamp(24px,4vh,46px) clamp(24px,4vw,64px);min-width:0}
+.account-fields {width:min(100%,460px);min-width:0}
+.account-fields h1.font-display {font-size:clamp(42px,4vw,58px);line-height:1.05;font-weight:300;letter-spacing:-.045em}
+.account-fields h1 em {color:var(--orchid)}
+.account-layout:dir(rtl) :is(h1,figcaption) {letter-spacing:normal;line-height:1.3}
+.account-form {display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.account-form > * {grid-column:1/-1;min-width:0}
+.account-form label {font-size:13px}
+.account-fields .auth-formFieldInput {background:hsl(var(--background));border-color:hsl(var(--input));border-radius:12px;height:44px}
+.account-fields .auth-formFieldInput:focus {border-color:var(--champagne);box-shadow:0 0 0 3px #c99b4f25}
+.account-fields .auth-formButtonPrimary {display:flex;align-items:center;justify-content:center;gap:12px;height:46px}
+.account-fields form > button[type=button] {margin-inline-start:auto;font-size:13px}
+.account-fields input:-webkit-autofill {
+  -webkit-text-fill-color:hsl(var(--foreground));
+  box-shadow:inset 0 0 0 100px hsl(var(--secondary));
+  caret-color:hsl(var(--foreground));
+}
+@media(min-width:950px),(min-width:550px) and (max-width:849px){
+  .account-form:has(#confirm-password) > :is(label:has([name=password]),div:has(#confirm-password)){grid-column:span 1}
+}
+@media(max-width:849px){
+  .account-layout {grid-template-columns:100%;max-width:540px;margin-top:10px;border-radius:22px}
+  .account-portrait {height:clamp(86px,14svh,140px)}
+  .account-portrait img {object-position:50% 39%}
+  .account-portrait figcaption {display:none}
+  .lumera-auth {padding:22px clamp(18px,5vw,34px)}
+}
+@media(max-width:549px){
+  .account-form {gap:10px}
+  .account-fields h1.font-display {font-size:38px}
+  .account-fields input {font-size:16px}
+}
+@media(max-height:740px) and (max-width:849px){.account-portrait{display:none}}
+
+/* Both routes share one portrait. Only the form changes. */
+.account-layout {--slide-ease:cubic-bezier(.65,0,.22,1)}
+@media(min-width:850px){
+  .account-layout {min-height:clamp(650px,82svh,710px);position:relative}
+  .account-portrait {position:absolute;inset-block:0;inset-inline-start:0;width:43%;z-index:1}
+  .lumera-auth {grid-column:1/3;width:57%;position:relative;inset-inline-start:43%}
+  .account-layout[data-mode="login"] .account-portrait {transform:translateX(calc(100% * 57 / 43))}
+  .account-layout[data-mode="login"]:dir(rtl) .account-portrait {transform:translateX(calc(-100% * 57 / 43))}
+  .account-layout[data-mode="login"] .lumera-auth {inset-inline-start:0}
+  @media(prefers-reduced-motion:no-preference){
+    .lumera-auth {transition:inset-inline-start 0s .18s}
+    .account-portrait {transition:transform .72s var(--slide-ease)}
+  }
+}
+@media(max-width:849px) and (prefers-reduced-motion:no-preference){
+  .account-portrait img {width:108%;max-width:none;transition:transform .65s var(--slide-ease)}
+  .account-layout[data-mode="login"] .account-portrait img {transform:translateX(-7%)}
+  .account-layout[data-mode="login"]:dir(rtl) .account-portrait img {transform:translateX(7%)}
+}

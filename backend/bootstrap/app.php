@@ -34,7 +34,18 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->dontReport([\App\Support\BeautyException::class]);
         // Never serialize exception context containing an image, prompt, connection string or cookie.
         $exceptions->report(function (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('Beauty request failed', ['type' => get_class($e)]);
+            \Illuminate\Support\Facades\Log::error('Beauty request failed', [
+                'type' => get_class($e),
+                'file' => basename($e->getFile()),
+                'line' => $e->getLine(),
+                'memory' => memory_get_peak_usage(true),
+                'reason' => match (true) {
+                    str_contains($e->getMessage(), 'Allowed memory size') => 'memory',
+                    str_contains($e->getMessage(), 'Maximum execution time') => 'timeout',
+                    str_contains($e->getMessage(), 'POST Content-Length') => 'post_size',
+                    default => 'other',
+                },
+            ]);
             return false;
         });
         $exceptions->render(function (\Throwable $e, Request $request) {

@@ -58,7 +58,12 @@ export function useStudioPreview(look, brushes, compare, split) {
       if (token !== tokenRef.current) return;
       setImg(image);
       setStatus("detecting");
-      const m = await detectImage(image);
+      // Let the scan finish even when the face model is already cached.
+      const scanTime = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1500;
+      const [m] = await Promise.all([
+        detectImage(image),
+        new Promise(resolve => setTimeout(resolve, scanTime)),
+      ]);
       if (token !== tokenRef.current) return;
       setMesh(m);
       setStatus("ready");

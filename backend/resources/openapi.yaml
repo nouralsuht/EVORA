@@ -291,6 +291,14 @@ components:
         name: { type: string }
         description: { type: string }
         visibility: { type: string, enum: [not_visible, slight, noticeable, uncertain] }
+        regions:
+          type: array
+          maxItems: 6
+          items:
+            type: array
+            minItems: 4
+            maxItems: 4
+            items: { type: number, minimum: 0, maximum: 1000 }
     SkinAnalysis:
       type: object
       required: [id, createdAt, usable, summary, skinType, observations, suggestions, limitations, seekProfessional, language]
@@ -314,6 +322,8 @@ components:
         category: { type: string, maxLength: 100 }
         ingredients: { type: string, maxLength: 5000 }
         instructions: { type: string, maxLength: 3000 }
+        thumbnail: { type: string, maxLength: 100000 }
+        timing: { type: string, maxLength: 160 }
         confirmed: { type: boolean }
     BeautyProduct:
       allOf:

@@ -5,6 +5,7 @@ import { useUser } from "@/customer";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Trash2, ScanText, Package, ShieldCheck, Search } from "lucide-react";
 import {
+  useGetBeautySummary,
   useListBeautyProducts,
   getListBeautyProductsQueryKey,
   useAddBeautyProduct,
@@ -15,6 +16,8 @@ import {
 import { Container } from "@/components/shell";
 import { PageHeader, SignInPrompt, Skel, UsageMeter, EmptyState, ErrorCard } from "@/components/brand";
 import { PhotoInput } from "@/components/photo-input";
+import { loadImage, sourceToJpeg } from "@/utils/image";
+import { productUsage } from "@/utils/product-usage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,11 +37,24 @@ import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/utils/i18n";
 import { apiErrorMessage, invalidateBeauty } from "@/utils/api-helpers";
 const BLANK = { name: "", brand: "", category: "", ingredients: "", instructions: "", confirmed: false };
+function UsageGuide({ product, compact = false }) {
+  const { tr } = useI18n();
+  const guide = productUsage(product, tr);
+  return (
+    <div className="mt-3 min-w-0 rounded-2xl bg-secondary/60 px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]">
+      {!compact && (<p className="text-xs font-medium text-[var(--rose)]">
+        {guide.general ? tr("General guidance · Check the label", "إرشاد عام · راجعي العبوة") : tr("When and how to use", "متى وكيف يُستخدم")}
+      </p>)}
+      <p dir="auto" className="mt-1 font-semibold text-primary">{guide.title}</p>
+      <p dir="auto" className="mt-1 max-h-32 overflow-auto">{guide.text}</p>
+    </div>
+  );
+}
 function ProductForm({ initial, note, onSubmit, pending, submitLabel }) {
   const { tr } = useI18n();
   const [f, setF] = useState(() => {
     const { name, brand, category, ingredients, instructions } = initial;
-    return { name, brand, category, ingredients, instructions, confirmed: false };
+    return { name, brand, category, ingredients, instructions, timing: initial.timing || "", confirmed: false };
   });
   const [touched, setTouched] = useState(false);
   const set = (k, v) => setF((o) => ({ ...o, [k]: v }));
@@ -65,6 +81,12 @@ function ProductForm({ initial, note, onSubmit, pending, submitLabel }) {
         onSubmit({ ...f, name: f.name.trim() });
       }}
     >
+      {initial.thumbnail && (
+        <div className="flex items-center gap-4">
+          <ShelfPhoto product={initial} />
+          <div className="min-w-0 flex-1"><UsageGuide product={f} /></div>
+        </div>
+      )}
       {note && (
         <p className="rounded-2xl bg-[#fbf5ec] p-3 text-xs leading-relaxed text-muted-foreground dark:bg-muted">
           {note}
@@ -148,18 +170,23 @@ function ProductForm({ initial, note, onSubmit, pending, submitLabel }) {
           className="mt-1.5 rounded-xl"
         />
       </label>
-      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[var(--orchid)]/40 bg-[#f8f0f3] p-4 text-sm dark:bg-muted">
+      <label className="block text-sm text-primary">
+        {tr("When to use (from the label)", "وقت الاستخدام حسب العبوة")}
+        <Input className="mt-2" maxLength={160} value={f.timing} onChange={(e) => set("timing", e.target.value)}
+          placeholder={tr("Enter only if printed on the label", "أدخلي الوقت إذا كان مذكورًا على العبوة")} />
+      </label>
+      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[var(--orchid)]/40 bg-[#f7f2e8] p-4 text-sm dark:bg-muted">
         <input
           type="checkbox"
           checked={f.confirmed}
           onChange={(e) => set("confirmed", e.target.checked)}
           data-testid="checkbox-product-confirmed"
-          className="mt-1 h-4 w-4 accent-[#4b344b]"
+          className="mt-1 h-4 w-4 accent-[#242321]"
         />
         <span>
           {tr(
-            "I checked these details against the actual label. LUMÉRA does not verify products externally.",
-            "راجعتُ هذه التفاصيل مع الملصق الفعلي. لا تتحقق LUMÉRA من المنتجات خارجيًا.",
+            "I checked these details against the actual label. EVORA does not verify products externally.",
+            "راجعتُ هذه التفاصيل مع الملصق الفعلي. لا تتحقق EVORA من المنتجات خارجيًا.",
           )}
         </span>
       </label>
@@ -181,10 +208,10 @@ function ProductForm({ initial, note, onSubmit, pending, submitLabel }) {
 }
 function ShelfPhoto({ product }) {
   const [failed, setFailed] = useState(false);
-  if (product.imageUrl && !failed) {
+  if ((product.thumbnail || product.imageUrl) && !failed) {
     return (
       <img
-        src={product.imageUrl}
+        src={product.thumbnail || product.imageUrl}
         alt={product.name}
         referrerPolicy="no-referrer"
         loading="lazy"
@@ -194,7 +221,7 @@ function ShelfPhoto({ product }) {
     );
   }
   return (
-    <div className="grid h-14 w-11 shrink-0 place-items-center rounded-t-full rounded-b-lg bg-gradient-to-b from-[#eacdd5] to-[#a373a3] font-display text-lg text-white">
+    <div className="grid h-14 w-11 shrink-0 place-items-center rounded-t-full rounded-b-lg bg-gradient-to-b from-[#ebd6aa] to-[#a57935] font-display text-lg text-white">
       {product.name[0]?.toUpperCase()}
     </div>
   );
@@ -211,6 +238,8 @@ export default function Products() {
   const add = useAddBeautyProduct();
   const update = useUpdateBeautyProduct();
   const remove = useDeleteBeautyProduct();
+  const { data: summary } = useGetBeautySummary();
+  const outOfActions = summary?.aiRemaining === 0;
   const read = useReadProductLabel();
   const [mode, setMode] = useState(null);
   const [front, setFront] = useState(null);
@@ -218,6 +247,7 @@ export default function Products() {
   const [consent, setConsent] = useState(false);
   const [reading, setReading] = useState(null);
   const [scanErr, setScanErr] = useState("");
+  const [preparing, setPreparing] = useState(false);
   const [q, setQ] = useState("");
   const done = (msg) => {
     invalidateBeauty(qc, ["products", "summary", "routine"]);
@@ -233,9 +263,21 @@ export default function Products() {
     setScanErr("");
     setMode("scan");
   };
-  const doRead = () => {
-    if (!front || !consent) return;
+  const doRead = async () => {
+    if (!front || !consent || preparing || read.isPending) return;
+    setPreparing(true);
     setScanErr("");
+    let thumbnail;
+    try {
+      const img = await loadImage(front);
+      thumbnail = sourceToJpeg(img, img.naturalWidth, img.naturalHeight, 320, 0.78);
+      if (thumbnail.length > 100000) thumbnail = sourceToJpeg(img, img.naturalWidth, img.naturalHeight, 224, 0.7);
+    } catch {
+      setScanErr(tr("Please select a clear front photo again.", "اختاري صورة أمامية واضحة مجددًا."));
+      return;
+    } finally {
+      setPreparing(false);
+    }
     read.mutate(
       { data: { image: front, ...(back ? { backImage: back } : {}), consent: true, language: lang } },
       {
@@ -258,6 +300,8 @@ export default function Products() {
               category: r.category,
               ingredients: r.ingredients,
               instructions: r.instructions,
+              timing: r.timing,
+              thumbnail,
               confirmed: false,
             },
             note: r.note,
@@ -290,13 +334,12 @@ export default function Products() {
         back={read.variables?.data.backImage ?? undefined}
       />
       <PageHeader
-        eyebrow={tr("Your shelf", "رفّك")}
         title={tr("Everything you", "كل ما")}
         em={tr("already own.", "تملكينه بالفعل.")}
       >
         {isSignedIn && (
           <>
-            <Button className="h-11 rounded-full px-5" onClick={startScan} data-testid="button-scan-label">
+            <Button className="h-11 rounded-full px-5" disabled={outOfActions} onClick={startScan} data-testid="button-scan-label">
               <ScanText /> {tr("Read a label", "اقرئي ملصقًا")}
             </Button>
             <Button
@@ -336,11 +379,10 @@ export default function Products() {
               icon={<Package className="h-5 w-5" />}
               title={tr("Your shelf is empty", "رفّك فارغ")}
               body={tr(
-                "Photograph a label or type in a product. Even two or three items make your routine more personal.",
-                "صوّري ملصقًا أو اكتبي منتجًا. حتى منتجان أو ثلاثة تجعل روتينك أكثر خصوصية.",
+                "Scan a label or add a product manually.", "صوّري الملصق أو أضيفي منتجًا يدويًا.",
               )}
               action={
-                <Button className="rounded-full" onClick={startScan}>
+                <Button className="rounded-full" disabled={outOfActions} onClick={startScan}>
                   <ScanText /> {tr("Read my first label", "اقرئي أول ملصق")}
                 </Button>
               }
@@ -358,118 +400,114 @@ export default function Products() {
                   data-testid="input-search-products"
                 />
               </div>
-              <div className="space-y-10">
-                {Object.entries(groups).map(([cat, ps]) => (
-                  <section key={cat}>
-                    <h2 className="font-display flex items-baseline gap-3 text-2xl text-primary">
-                      {cat}
-                      <span className="text-sm text-muted-foreground">{ps.length}</span>
-                    </h2>
-                    <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                      {ps.map((p) => (
-                        <article
-                          key={p.id}
-                          className="lift group flex flex-col rounded-[1.4rem] border bg-card p-5"
-                          data-testid={`card-product-${p.id}`}
-                        >
-                          <div className="flex items-start gap-4">
-                            <ShelfPhoto key={p.imageUrl} product={p} />
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-xs uppercase tracking-[.15em] text-[var(--rose)]">
-                                {p.brand || tr("No brand", "دون علامة")}
-                              </p>
-                              <h3 className="font-display text-xl leading-tight text-primary">{p.name}</h3>
-                              {p.priceJod != null && (
-                                <a
-                                  href={p.sourceUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="mt-1 inline-block text-sm font-semibold text-primary underline-offset-4 hover:underline"
-                                >
-                                  {p.priceJod.toFixed(3)} {tr("JOD", "د.أ")}
-                                </a>
-                              )}
-                            </div>
-                          </div>
-                          {p.ingredients && (
-                            <p className="mt-4 line-clamp-2 text-xs text-muted-foreground">{p.ingredients}</p>
+              {list.data.some(p => p.confirmed && productUsage(p, tr)?.general) && (
+                <p className="mb-4 text-sm text-muted-foreground">
+                  {tr("For general usage tips, check the product label first.", "لإرشادات الاستخدام، راجعي ملصق المنتج أولًا.")}
+                </p>
+              )}
+              <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+                {Object.entries(groups).flatMap(([cat, ps]) =>
+                  ps.map((p) => (
+                    <article
+                      key={p.id}
+                      className="lift flex min-w-0 flex-col rounded-[1.4rem] border bg-card p-5 [overflow-wrap:anywhere]"
+                      data-testid={`card-product-${p.id}`}
+                    >
+                      <div className="mb-4 flex items-center justify-between gap-3">
+                        <h2 className="font-display text-xl leading-tight text-primary">{cat}</h2>
+                        <span className="flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                          {p.confirmed && <ShieldCheck className="size-3.5" />}
+                          {p.confirmed ? tr("Confirmed", "مؤكد") : tr("Not confirmed", "غير مؤكد")}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <ShelfPhoto key={p.imageUrl} product={p} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs uppercase tracking-[.15em] text-muted-foreground">
+                            {p.brand || tr("No brand", "دون علامة")}
+                          </p>
+                          <h3 dir="auto" className="mt-1 text-base font-medium leading-snug text-foreground">{p.name}</h3>
+                          {p.priceJod != null && (
+                            <a
+                              href={p.sourceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-1 inline-block text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                            >
+                              {p.priceJod.toFixed(3)} {tr("JOD", "د.أ")}
+                            </a>
                           )}
-                          {!p.confirmed && (
-                            <p className="mt-3 text-xs text-muted-foreground">
-                              {tr(
-                                "Edit and confirm the label details to include this product in future routines.",
-                                "عدّلي بيانات العبوة وأكّديها ليدخل المنتج في الروتين القادم.",
-                              )}
-                            </p>
+                        </div>
+                      </div>
+                      {p.confirmed && <UsageGuide product={p} compact />}
+                      {p.ingredients && (
+                        <p className="mt-4 line-clamp-2 text-xs text-muted-foreground">{p.ingredients}</p>
+                      )}
+                      {!p.confirmed && (
+                        <p className="mt-3 text-xs text-muted-foreground">
+                          {tr(
+                            "Confirm product details to use it in your routine.",
+                            "أكّدي بيانات المنتج لإضافته إلى روتينك.",
                           )}
-                          <div className="mt-auto flex items-center justify-between pt-4">
-                            {p.confirmed ? (
-                              <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                                <ShieldCheck className="h-3.5 w-3.5 text-[var(--orchid)]" />
-                                {tr("Confirmed by you", "أكدتِه بنفسك")}
-                              </span>
-                            ) : (
-                              <span className="text-[11px] text-muted-foreground">
-                                {tr("Not confirmed", "غير مؤكد")}
-                              </span>
-                            )}
-                            <div className="flex gap-1">
+                        </p>
+                      )}
+                      <div className="mt-auto pt-4">
+                        <div className="flex items-center justify-end gap-2 border-t pt-3">
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-2 text-xs font-medium text-primary hover:bg-primary/15"
+                            onClick={() => setMode({ edit: p })}
+
+                            data-testid={`button-edit-product-${p.id}`}
+                          >
+                            <Pencil className="h-4 w-4" />
+                            {p.confirmed ? tr("Edit", "تعديل") : tr("Review details", "مراجعة البيانات")}
+                          </button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
                               <button
                                 type="button"
-                                className="rounded-full p-2 text-muted-foreground hover:bg-secondary hover:text-primary"
-                                onClick={() => setMode({ edit: p })}
-                                aria-label={tr("Edit", "تعديل")}
-                                data-testid={`button-edit-product-${p.id}`}
+                                className="rounded-full p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                aria-label={tr("Delete", "حذف")}
+                                data-testid={`button-delete-product-${p.id}`}
                               >
-                                <Pencil className="h-4 w-4" />
+                                <Trash2 className="h-4 w-4" />
                               </button>
-                              <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                  <button
-                                    type="button"
-                                    className="rounded-full p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                                    aria-label={tr("Delete", "حذف")}
-                                    data-testid={`button-delete-product-${p.id}`}
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent className="rounded-3xl">
-                                  <AlertDialogHeader>
-                                    <AlertDialogTitle className="font-display text-2xl">
-                                      {tr("Remove from your shelf?", "إزالة من رفّك؟")}
-                                    </AlertDialogTitle>
-                                    <AlertDialogDescription>{p.name}</AlertDialogDescription>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                    <AlertDialogCancel className="rounded-full">
-                                      {tr("Keep", "إبقاء")}
-                                    </AlertDialogCancel>
-                                    <AlertDialogAction
-                                      className="rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                      data-testid={`button-confirm-delete-product-${p.id}`}
-                                      onClick={() =>
-                                        remove.mutate(
-                                          { id: p.id },
-                                          {
-                                            onSuccess: () => done(tr("Removed from shelf", "أُزيل من الرف")),
-                                            onError: onErr,
-                                          },
-                                        )
-                                      }
-                                    >
-                                      {tr("Remove", "إزالة")}
-                                    </AlertDialogAction>
-                                  </AlertDialogFooter>
-                                </AlertDialogContent>
-                              </AlertDialog>
-                            </div>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  </section>
-                ))}
+                            </AlertDialogTrigger>
+                            <AlertDialogContent className="rounded-3xl">
+                              <AlertDialogHeader>
+                                <AlertDialogTitle className="font-display text-2xl">
+                                  {tr("Remove from your shelf?", "إزالة من رفّك؟")}
+                                </AlertDialogTitle>
+                                <AlertDialogDescription>{p.name}</AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel className="rounded-full">
+                                  {tr("Keep", "إبقاء")}
+                                </AlertDialogCancel>
+                                <AlertDialogAction
+                                  className="rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                  data-testid={`button-confirm-delete-product-${p.id}`}
+                                  onClick={() =>
+                                    remove.mutate(
+                                      { id: p.id },
+                                      {
+                                        onSuccess: () => done(tr("Removed from shelf", "أُزيل من الرف")),
+                                        onError: onErr,
+                                      },
+                                    )
+                                  }
+                                >
+                                  {tr("Remove", "إزالة")}
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </div>
+                    </article>
+               )),
+                )}
               </div>
             </>
           )}
@@ -485,7 +523,7 @@ export default function Products() {
           }
         }}
       >
-        <DialogContent className="max-h-[92dvh] overflow-y-auto rounded-3xl sm:max-w-xl">
+        <DialogContent key={typeof mode === "string" ? mode : "edit"} className="max-h-[92dvh] overflow-y-auto rounded-3xl sm:max-w-xl">
           {mode === "scan" && (
             <>
               <DialogHeader>
@@ -514,25 +552,25 @@ export default function Products() {
                   testId="label-back"
                   facing="environment"
                 />
-                <label className="flex cursor-pointer items-start gap-3 rounded-2xl border bg-[#f8f0f3]/70 p-4 text-sm dark:bg-muted">
+                <label className="flex cursor-pointer items-start gap-3 rounded-2xl border bg-[#f7f2e8]/70 p-4 text-sm dark:bg-muted">
                   <input
                     type="checkbox"
                     checked={consent}
                     onChange={(e) => setConsent(e.target.checked)}
                     data-testid="checkbox-consent-label"
-                    className="mt-1 h-4 w-4 accent-[#4b344b]"
+                    className="mt-1 h-4 w-4 accent-[#242321]"
                   />
                   <span className="text-muted-foreground">
                     {tr(
-                      "I agree to send these label photos to the configured AI provider for one reading. Photos are not saved. This uses one monthly AI action.",
-                      "أوافق على إرسال صور الملصق إلى مزوّد الذكاء الاصطناعي المحدد لقراءة واحدة. لا تُحفظ الصور. يستخدم ذلك إجراءً شهريًا واحدًا.",
+                      "I agree to send the photos to the AI provider for one reading. Saving the product keeps a small front photo on my shelf. The back photo is not saved. This uses one AI action.",
+                      "أوافق على إرسال الصور لمزوّد الذكاء الاصطناعي لقراءة واحدة. عند حفظ المنتج تُحفظ نسخة مصغّرة من صورته الأمامية على رفّي دون الخلفية. تُحتسب عملية واحدة.",
                     )}
                   </span>
                 </label>
                 {scanErr && <ErrorCard message={scanErr} />}
                 <Button
                   className="h-11 w-full rounded-full"
-                  disabled={!front || !consent || read.isPending}
+                  disabled={outOfActions || !front || !consent || preparing || read.isPending}
                   onClick={doRead}
                   data-testid="button-read-label"
                 >
@@ -564,7 +602,7 @@ export default function Products() {
                 submitLabel={tr("Save to shelf", "حفظ في الرف")}
                 onSubmit={(p) =>
                   add.mutate(
-                    { data: p },
+                    { data: { ...p, thumbnail: reading.p.thumbnail } },
                     {
                       onSuccess: () => {
                         setReviewOpen(true);

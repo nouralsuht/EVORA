@@ -189,7 +189,7 @@ export function ShadeRow({ look, onChange, enabledKey, colorKey, label, shades, 
 export function ControlGroup({ title, hint, count, defaultOpen = true, children, id }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <section className="rounded-[1.6rem] border bg-[#f8f0f3]/60 p-2 dark:bg-card/50">
+    <section className="rounded-[1.6rem] border bg-[#f7f2e8]/60 p-2 dark:bg-card/50">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}

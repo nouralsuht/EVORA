@@ -134,11 +134,22 @@ class BeautyController extends Controller
     {
         $user = $this->identity->required($r);
         $input = $this->input($r, 'ProductInput');
+        if (isset($input['thumbnail'])) {
+            $prefix = 'data:image/jpeg;base64,';
+            $bytes = str_starts_with($input['thumbnail'], $prefix)
+                ? base64_decode(substr($input['thumbnail'], strlen($prefix)), true) : false;
+            $size = $bytes ? @getimagesizefromstring($bytes) : false;
+            if (!$size || $size[2] !== IMAGETYPE_JPEG || max($size[0], $size[1]) > 320) {
+                throw new BeautyException(400, 'Invalid product thumbnail.', 'INVALID_IMAGE');
+            }
+        }
         if (!$input['confirmed'] || !trim($input['name'])) throw new BeautyException(400, 'Confirm the exact product details before saving.', 'CONFIRM_PRODUCT');
         $row = DB::transaction(function () use ($user, $input, $id) {
             if ($id !== null) {
                 $old = BeautyProduct::query()->where(['id' => $id, 'user_id' => $user])->lockForUpdate()->first();
                 if (!$old) throw new BeautyException(404, 'Product not found.');
+                $previous = $this->store->row($old);
+                if (isset($previous['thumbnail'])) $input['thumbnail'] = $previous['thumbnail'];
                 $old->data = json_encode($input);
                 $old->save();
                 $row = $this->store->row($old);
@@ -157,6 +168,7 @@ class BeautyController extends Controller
         if (!$profile) throw new BeautyException(400, 'Complete your skin profile first.', 'PROFILE_REQUIRED');
         $this->profileComplete($profile);
         $products = array_values(array_filter($this->store->list(BeautyProduct::class, $user, 50), fn ($p) => $p['confirmed'] === true));
+        foreach ($products as $index => $product) unset($products[$index]['thumbnail']);
         $analysis = $this->store->latest(SkinAnalysis::class, $user);
         $row = $this->allowance->run($user, function () use ($user, $input, $profile, $products, $analysis) {
             $out = $this->ai->routine($profile, $products, $analysis, $input['language']);

@@ -1,4 +1,5 @@
 export function skinHeading(value) {
+  if (typeof value !== "string" || !value.trim()) return { title: "", reason: "" };
   const parts = value.trim().match(/^([^()]+?)\s*\((.+)\)\.?$/s);
   const label = (parts?.[1] ?? value).trim();
   const type = label.match(/^(oily|dry|combination|normal|sensitive|balanced)(?: skin)?$/i)?.[1];

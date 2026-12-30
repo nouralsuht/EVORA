@@ -41,7 +41,7 @@ class RoutineCatalog
             return [
                 'name' => $product['name'], 'brand' => $product['brand'],
                 'category' => $this->copy($product['category'], $arabic)[0],
-                'ingredients' => '', 'instructions' => '', 'confirmed' => false,
+                'ingredients' => '', 'instructions' => '', 'confirmed' => true,
             ];
         }
         return null;

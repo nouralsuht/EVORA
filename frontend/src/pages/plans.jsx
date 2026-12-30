@@ -9,11 +9,34 @@ import { PageHeader, UsageMeter } from "@/components/brand";
 import { useI18n } from "@/utils/i18n";
 const actionClass =
   "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:opacity-60";
-function PlanCard({ code, name, limit, description, current, features, children }) {
+function trackCard(event) {
+  if (event.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const card = event.currentTarget;
+  const rect = card.getBoundingClientRect();
+  const x = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+  const y = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+  card.style.setProperty("--shine-x", x * 100 + "%");
+  card.style.setProperty("--shine-y", y * 100 + "%");
+  card.style.setProperty("--tilt-x", (0.5 - y) * 21 + "deg");
+  card.style.setProperty("--tilt-y", (x - 0.5) * 18 + "deg");
+  card.style.setProperty("--shadow-x", (0.5 - x) * 36 + "px");
+  card.style.setProperty("--shadow-y", 20 + (0.5 - y) * 32 + "px");
+  card.style.setProperty("--shadow-blur", 32 + Math.hypot(x - 0.5, y - 0.5) * 24 + "px");
+  card.dataset.tracking = "true";
+}
+
+function resetCard(event) {
+  delete event.currentTarget.dataset.tracking;
+}
+
+function PlanCard({ embedded, code, name, limit, description, current, features, children }) {
   const { tr } = useI18n();
   const premium = code === "premium";
   return (
     <article
+      onPointerMove={embedded ? trackCard : undefined}
+      onPointerLeave={embedded ? resetCard : undefined}
+      onPointerCancel={embedded ? resetCard : undefined}
       data-testid={`card-plan-${code}`}
       className={`flex min-w-0 flex-col overflow-hidden rounded-[1.75rem] border bg-card ${premium ? "border-[var(--orchid)] shadow-lg shadow-primary/10" : ""}`}
     >
@@ -21,14 +44,23 @@ function PlanCard({ code, name, limit, description, current, features, children 
         className={`p-6 sm:p-8 ${premium ? "bg-primary text-primary-foreground" : "bg-secondary/50 text-primary"}`}
       >
         <div className="flex min-h-7 items-center justify-between gap-3">
-          <h2 dir="auto" className="min-w-0 break-words font-display text-3xl">
+          <h3 dir="auto" className="min-w-0 break-words font-display text-3xl">
             {name}
-          </h2>
+          </h3>
           {premium && <Sparkle aria-hidden="true" className="size-5 shrink-0 text-[var(--champagne)]" />}
         </div>
-        <p className="mt-2 text-sm opacity-85">{description}</p>
+        {premium || code === "plus" ? (
+          <div className="mt-4">
+            <p className="flex items-baseline gap-2">
+              <span className="font-display text-5xl tabular-nums">{premium ? 20 : 10}</span>
+              <span className="text-lg">{tr("JOD / month", "دينار أردني شهريًا")}</span>
+            </p>
+          </div>
+        ) : code === "free" && embedded ? (
+          <div className="mt-4 flex items-baseline gap-2"><span className="font-display text-5xl">0</span>{tr("JOD / month", "دينار أردني شهريًا")}</div>
+        ) : <p className="mt-2 text-sm opacity-85">{description}</p>}
         <p className="mt-6 flex flex-wrap items-baseline gap-x-2">
-          <span className="font-display text-5xl tabular-nums">{limit}</span>
+          <span className={premium ? "text-lg font-semibold" : "font-display text-5xl tabular-nums"}>{limit}</span>
           <span className="text-sm opacity-85">{tr("AI actions / month", "عملية ذكاء اصطناعي شهريًا")}</span>
         </p>
       </div>
@@ -52,16 +84,21 @@ function PlanCard({ code, name, limit, description, current, features, children 
           )}
         </div>
       </div>
+      {embedded && <span aria-hidden="true" className="plan-sweep" />}
     </article>
   );
 }
 export default function Plans() {
+  return <Container><div className="final-invite plans-page"><Membership /></div></Container>;
+}
+
+export function Membership({ embedded = false }) {
   const { tr, lang } = useI18n();
   const { isSignedIn } = useUser();
   const { data, refetch } = useGetBeautySummary();
   const [busy, setBusy] = useState(false);
   const [paymentError, setPaymentError] = useState(false);
-  const checkoutResult = new URLSearchParams(window.location.search).get("checkout");
+  const checkoutResult = !embedded && new URLSearchParams(window.location.search).get("checkout");
   const shouldConfirm =
     !!isSignedIn && data?.billingAvailable && data.plan !== "premium" && checkoutResult === "success";
   useEffect(() => {
@@ -96,7 +133,7 @@ export default function Plans() {
   const primaryAction = `${actionClass} bg-primary text-primary-foreground hover:bg-primary/90`;
   const current = (code) => !!isSignedIn && data?.plan === code;
   return (
-    <Container>
+    <>
       <LoadingProgress
         compact
         pending={busy}
@@ -105,12 +142,11 @@ export default function Plans() {
         ar={lang === "ar"}
         label={tr("Opening checkout…", "جارٍ فتح صفحة الدفع…")}
       />
-      <PageHeader
-        eyebrow={tr("LUMÉRA membership", "عضوية LUMÉRA")}
+      {!embedded && <PageHeader
         title={tr("Find your", "اختاري")}
         em={tr("plan.", "خطتك.")}
-      />
-      {isSignedIn && <UsageMeter className="mb-6 max-w-md" />}
+      />}
+      {isSignedIn && <UsageMeter showUpgrade={false} className="mb-6 max-w-md" />}
       {checkoutResult === "success" && (
         <p role="status" className="mb-6 rounded-xl border bg-secondary px-4 py-3 text-sm text-primary">
           {current("premium")
@@ -121,8 +157,9 @@ export default function Plans() {
               )}
         </p>
       )}
-      <div className="grid items-stretch gap-5 md:grid-cols-2">
+      <div className="membership-grid grid items-stretch gap-5 lg:grid-cols-3">
         <PlanCard
+          embedded
           code="free"
           name={tr("Free", "مجاني")}
           limit={data?.freeAiLimit ?? 5}
@@ -141,7 +178,23 @@ export default function Plans() {
           )}
         </PlanCard>
         <PlanCard
+          embedded
+          code="plus"
+          name={tr("Plus", "بلس")}
+          limit={15}
+          current={current("plus")}
+          features={[...sharedFeatures, tr("Private makeup studio on your device", "استوديو مكياج خاص على جهازك")]}
+        >
+          <p className="text-center text-sm">{tr("Activated by an administrator", "التفعيل عن طريق الإدارة")}</p>
+          {!isSignedIn && (
+            <Link href="/sign-up" className={actionClass + " mt-2 border text-primary"}>
+              {tr("Create an account", "أنشئي حسابًا")} <ArrowUpRight size={16} />
+            </Link>
+          )}
+        </PlanCard>
+        <PlanCard
           code="premium"
+          embedded
           name={tr("Premium", "بريميوم")}
           limit={data?.premiumAiLimit ?? 25}
           description={tr(
@@ -173,9 +226,6 @@ export default function Plans() {
                   {tr("Sign in to subscribe", "سجّلي الدخول للاشتراك")}
                 </Link>
               )}
-              <p className="mt-2 text-center text-xs text-muted-foreground">
-                {tr("Stripe test mode", "الدفع التجريبي عبر Stripe")}
-              </p>
             </>
           ) : (
             data && (
@@ -196,7 +246,7 @@ export default function Plans() {
             code={plan.code}
             name={plan.name}
             limit={plan.monthlyLimit}
-            description={tr("LUMÉRA membership", "عضوية LUMÉRA")}
+            description={tr("EVORA membership", "عضوية EVORA")}
             current={current(plan.code)}
             features={sharedFeatures}
           >
@@ -206,6 +256,6 @@ export default function Plans() {
           </PlanCard>
         ))}
       </div>
-    </Container>
+    </>
   );
 }

@@ -26,7 +26,7 @@ class AdminAiUsageController
         ]);
         $name = $data['name'];
         $normalized = mb_strtolower($name);
-        abort_if(in_array($normalized, ['free', 'premium'], true), 422, 'Choose a different plan name.');
+        abort_if(in_array($normalized, ['free', 'plus', 'premium'], true), 422, 'Choose a different plan name.');
         $code = 'custom-'.hash('sha256', $normalized);
         $created = BeautyPlan::query()->insertOrIgnore([
             'code' => $code, 'name' => $name, 'monthly_limit' => $data['monthlyLimit'],
@@ -55,7 +55,7 @@ class AdminAiUsageController
         }
 
         $plan = $data['plan'];
-        if (!in_array($plan, ['free', 'premium'], true) && !BeautyPlan::query()->where('code', $plan)->exists()) {
+        if (!in_array($plan, ['free', 'plus', 'premium'], true) && !BeautyPlan::query()->where('code', $plan)->exists()) {
             throw new BeautyException(422, 'Choose an existing plan.', 'PLAN_NOT_FOUND');
         }
 

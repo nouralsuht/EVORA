@@ -42,4 +42,21 @@ class RoutineSelectionTest extends TestCase
         self::assertSame('shine', $pick('not_visible'));
         self::assertSame('blemish', $pick('noticeable'));
     }
+
+    public function test_budget_changes_equivalent_products_without_losing_fit_or_coverage(): void
+    {
+        $groups = [
+            'cleanser' => [
+                ['cost' => 5000, 'fit' => 5],
+                ['cost' => 9500, 'fit' => 5],
+                ['cost' => 12000, 'fit' => 2],
+            ],
+            'moisturizer' => [['cost' => 7000, 'fit' => 4]],
+        ];
+        foreach (['', '12', '16.499', '16.500', '30'] as $budget) {
+            $chosen = (new RoutineSelection(['budget' => $budget], null))->choose($groups);
+            self::assertSame((float) $budget >= 16.5 ? 9500 : 5000, $chosen['cleanser']['cost']);
+            self::assertSame(7000, $chosen['moisturizer']['cost']);
+        }
+    }
 }

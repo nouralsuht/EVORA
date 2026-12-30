@@ -1,3 +1,4 @@
+import { SkinMap } from "@/components/skin-map";
 import { LoadingProgress } from "@/components/loading-progress";
 import { ExperienceReview } from "@/components/experience-review";
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +19,8 @@ import { Container } from "@/components/shell";
 import { PageHeader, SignInPrompt, Skel, UsageMeter, EmptyState, ErrorCard } from "@/components/brand";
 import { PhotoInput, AiConsent } from "@/components/photo-input";
 import { skinHeading } from "@/utils/skin-heading";
+import { skinObservation } from "@/utils/skin-observation";
+import { clearSkinDraft, readSkinDraft, storeSkinDraft } from "@/utils/skin-draft";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -48,6 +51,14 @@ const EMPTY = {
   budget: "",
   country: "",
 };
+function normalizeProfile(profile) {
+  const saved = { ...EMPTY, ...profile };
+  for (const key of Object.keys(EMPTY)) {
+    if (typeof EMPTY[key] === "string" && typeof saved[key] !== "string") saved[key] = EMPTY[key];
+  }
+  if (!Array.isArray(saved.concerns)) saved.concerns = [];
+  return saved;
+}
 function Chip({ active, onClick, children, testId }) {
   return (
     <button
@@ -56,29 +67,55 @@ function Chip({ active, onClick, children, testId }) {
       aria-pressed={active}
       data-testid={testId}
       className={cn(
-        "rounded-full border px-4 py-2.5 text-sm transition",
+        "rounded-full border px-4 py-2.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary",
         active
           ? "border-primary bg-primary text-primary-foreground"
-          : "border-input bg-card text-primary hover:border-[var(--orchid)]",
+          : "border-[#aa895c] bg-card text-primary hover:border-primary hover:bg-secondary dark:border-[#c4aa83]",
       )}
     >
       {children}
     </button>
   );
 }
-function AnalysisView({ a }) {
+const featureIcons = {
+  marks: <><ellipse cx="7" cy="8" rx="4" ry="3" fill="currentColor" fillOpacity=".3" /><ellipse cx="16" cy="15" rx="5" ry="4" fill="currentColor" fillOpacity=".5" /><circle cx="6" cy="17" r="1.5" /></>,
+  spots: <path d="M2 16h4c3 0 2-8 6-8s3 8 6 8h4M12 3v2M5 6l2 2m12-2-2 2" />,
+  texture: <path d="M2 7q3-4 6 0t6 0 8 0M2 12q3-4 6 0t6 0 8 0M2 17q3-4 6 0t6 0 8 0" />,
+  pores: [5,12,19].flatMap(x => [5,12,19].map(y => <circle key={x+"-"+y} cx={x} cy={y} r={x===12 && y===12 ? 2.4 : 1.2} />)),
+  eyes: <><path d="M2 10Q12-2 22 10Q12 22 2 10ZM5 17q7 6 14 0" /><circle cx="12" cy="10" r="3" /></>,
+  lips: <path d="M2 12Q9 5 12 9Q15 5 22 12Q12 24 2 12ZM2 12q10 2 20 0M10 14l-1 2" />,
+  flakes: <path d="M3 18h6q5 0 7-6l5 2q-1 3-4 4h4M4 11l3-3 3 3M13 6l3-3 3 3" />,
+  shine: <path d="M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM18 2v6m-3-3h6" />,
+  other: <circle cx="12" cy="12" r="8" />,
+};
+function AnalysisView({ a, image }) {
   const { title, reason } = skinHeading(a.skinType);
   const { tr, lang } = useI18n();
+  const [selected, setSelected] = useState(null);
+
+  const photoPanel = useRef(null);
+  const observations = (a.observations ?? []).filter(item => skinObservation(item.name, tr).icon !== "texture");
+  const mapped = observations.flatMap((item, index) =>
+    image && ["slight", "noticeable"].includes(item.visibility) && item.regions?.length
+      ? [{ ...skinObservation(item.name, tr), index, regions: item.regions }]
+      : []);
+  // Match each report marker to its face region independently of the UI theme.
+  const colors = ["#fbc557", "#ff5776", "#89e3cd", "#8ad9ff", "#ceacff", "#faa3c9", "#6fe5ff", "#fff398"];
+  const showRegion = (index) => {
+
+    setSelected(index);
+    photoPanel.current?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  };
   const vis = {
     not_visible: [tr("Not visible", "غير ظاهر"), "bg-muted text-muted-foreground"],
-    slight: [tr("Slight", "خفيف"), "bg-[#f4e7ed] text-[var(--rose)] dark:bg-muted"],
+    slight: [tr("Slight", "خفيف"), "bg-[#eee6d6] text-[var(--rose)] dark:bg-muted"],
     noticeable: [
       tr("Noticeable", "ملحوظ"),
-      "bg-[#eacdd5] text-primary dark:bg-accent dark:text-accent-foreground",
+      "bg-[#ebd6aa] text-primary dark:bg-accent dark:text-accent-foreground",
     ],
     uncertain: [tr("Uncertain", "غير مؤكد"), "border border-dashed text-muted-foreground"],
   };
-  if (!a.usable)
+  if (a.usable === false)
     return (
       <div className="rounded-[1.6rem] border border-[var(--champagne)]/50 bg-[#fbf5ec] p-7 dark:bg-card">
         <RotateCcw className="h-5 w-5 text-[var(--champagne)]" />
@@ -95,25 +132,74 @@ function AnalysisView({ a }) {
     >
       <p className="text-xs text-muted-foreground">{formatDate(a.createdAt, lang)}</p>
       <p className="eyebrow mt-4">{tr("Cosmetic skin type", "نوع البشرة التجميلي")}</p>
-      <h3 className="font-display mt-1 text-3xl text-primary">{title}</h3>
+      <h3 className="font-display mt-1 text-3xl text-primary">{title || tr("Skin type not specified", "نوع البشرة غير محدد")}</h3>
       {reason && <p className="mt-1 text-sm italic leading-relaxed text-muted-foreground">{reason}</p>}
       <p className="mt-4 text-[1.05rem] leading-relaxed">{a.summary}</p>
-      {a.observations.length > 0 && (
-        <div className="mt-7 grid gap-3 sm:grid-cols-2">
-          {a.observations.map((o, i) => (
-            <div key={i} className="rounded-2xl border bg-background p-4">
-              <div className="flex items-center justify-between gap-2">
-                <strong className="text-sm text-primary">{o.name}</strong>
-                <span className={cn("rounded-full px-2.5 py-0.5 text-[11px]", vis[o.visibility]?.[1])}>
-                  {vis[o.visibility]?.[0]}
-                </span>
+      {image && (
+        <section ref={photoPanel} className="mt-5 space-y-3">
+          <SkinMap image={image} mapped={mapped} selected={selected} colors={colors} />
+          {mapped.length ? (
+            <>
+              <div className="flex flex-wrap justify-center gap-2">
+                {[{ index: null, label: tr("Original photo", "الصورة الأصلية") }, ...mapped].map(m => (
+                  <button key={m.index ?? "all"} type="button" aria-pressed={selected === m.index}
+                    onClick={() => { setSelected(selected === m.index ? null : m.index); }}
+                    className="inline-flex min-h-9 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+                    {m.index !== null && <span className="size-3 rounded-full border border-black/20" style={{ backgroundColor: colors[m.index % colors.length] }} />}
+                    {m.label}
+                  </button>
+                ))}
               </div>
-              <p className="mt-1.5 text-sm text-muted-foreground">{o.description}</p>
-            </div>
-          ))}
-        </div>
+              <p className="text-center text-xs text-muted-foreground">{tr("Select a detail to highlight its approximate location.", "اختاري ملاحظة لإظهار موقعها التقريبي على الصورة.")}</p>
+              {selected !== null && <p aria-live="polite" className="text-center text-sm">{observations[selected]?.description}</p>}
+            </>
+          ) : <p className="text-center text-xs text-muted-foreground">{tr("No locations were recorded for this reading.", "لا توجد مواقع محددة لهذا التحليل.")}</p>}
+        </section>
       )}
-      {a.suggestions.length > 0 && (
+      {observations.length > 0 && (
+        <section className="mt-7">
+          <h4 className="text-lg font-semibold text-primary">{tr("What shows in your photo", "شو بيظهر بصورتك؟")}</h4>
+          <p className="mt-1 text-sm text-muted-foreground">{tr("The rings represent three visibility levels (0%, 50%, 100%). They don’t measure severity or accuracy.", "الدائرة بتمثّل ثلاث درجات للظهور (0%، 50%، 100%). النسبة ما بتقيس الشدّة أو دقّة التحليل.")}</p>
+          <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-3">
+            {observations.map((o, i) => {
+              const { icon, label } = skinObservation(o.name, tr);
+              const marker = mapped.find(m => m.index === i);
+              const percent = { not_visible: 0, slight: 50, noticeable: 100 }[o.visibility];
+              const [status, style] = vis[o.visibility] ?? vis.uncertain;
+              return (
+                <div key={i} className={cn("relative min-w-0 rounded-2xl border bg-background p-4", marker && "hover:border-primary", selected === i && "ring-2 ring-primary")}>
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-[var(--rose)]">
+                      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{featureIcons[icon]}</svg>
+                    </span>
+                    <strong className="text-sm leading-snug text-primary">{label}</strong>
+                  </div>
+                  <span className="mt-3 flex items-center gap-3">
+                    <span dir="ltr" className="relative grid size-12 shrink-0 place-items-center text-[11px] font-semibold tabular-nums text-primary">
+                      <svg aria-hidden="true" viewBox="0 0 48 48" className="absolute inset-0 size-full -rotate-90 text-[var(--rose)]" fill="none" stroke="currentColor" strokeWidth="4">
+                        <circle cx="24" cy="24" r="21" opacity=".16" />
+                        {percent > 0 && <circle cx="24" cy="24" r="21" pathLength="100" strokeDasharray={`${percent} 100`} strokeLinecap="round" />}
+                      </svg>
+                      {percent == null ? "—" : `${percent}%`}
+                    </span>
+                    <span className={cn("rounded-full px-3 py-1 text-xs font-medium", style)}>{status}</span>
+                  </span>
+                  <p dir="auto" className="mt-2 text-sm leading-relaxed text-muted-foreground">{o.description}</p>
+                  {marker && (
+                    <button type="button" aria-pressed={selected === i} aria-label={tr("Show on photo", "عرض على الصورة") + " · " + label}
+                      className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-primary after:absolute after:inset-0 after:rounded-2xl"
+                      onClick={() => showRegion(i)}>
+                      <span className="size-3 rounded-full border border-black/20" style={{ backgroundColor: colors[i % colors.length] }} />
+                      {tr("Show on photo", "عرض على الصورة")}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+      {a.suggestions?.length > 0 && (
         <div className="mt-7">
           <p className="eyebrow">{tr("Gentle suggestions", "اقتراحات لطيفة")}</p>
           <ul className="mt-3 space-y-2">
@@ -131,7 +217,7 @@ function AnalysisView({ a }) {
           <strong className="block text-primary">{tr("Limits of this reading", "حدود هذه القراءة")}</strong>
           {a.limitations}
         </p>
-        <p className="rounded-2xl bg-[#f8f0f3] p-4 text-xs leading-relaxed text-muted-foreground dark:bg-muted">
+        <p className="rounded-2xl bg-[#f7f2e8] p-4 text-xs leading-relaxed text-muted-foreground dark:bg-muted">
           <strong className="block text-primary">
             {tr("When to see a professional", "متى تراجعين مختصًا")}
           </strong>
@@ -152,10 +238,11 @@ export default function Skin() {
     query: { enabled: !!isSignedIn, queryKey: getListSkinAnalysesQueryKey() },
   });
   const saveProfile = useSaveBeautyProfile();
-  const analyze = useAnalyzeSkin();
+  const analyze = useAnalyzeSkin({ request: { responseType: "json" } });
   const del = useDeleteSkinAnalysis();
-  const [p, setP] = useState(EMPTY);
-  const [step, setStep] = useState(0);
+  const [draft, setDraft] = useState(() => readSkinDraft(user?.id));
+  const [p, setP] = useState(() => draft ? normalizeProfile(draft.profile) : EMPTY);
+  const [step, setStep] = useState(draft ? (isSignedIn ? 5 : 6) : 0);
   const [photo, setPhoto] = useState(null);
   const [consent, setConsent] = useState(false);
   const [result, setResult] = useState(null);
@@ -168,11 +255,11 @@ export default function Skin() {
   });
   const [err, setErr] = useState("");
   const [retake, setRetake] = useState(false);
-  const inited = useRef(false);
+  const inited = useRef(!!draft);
   useEffect(() => {
     if (!inited.current && summary.data?.profile) {
       inited.current = true;
-      const saved = summary.data.profile;
+      const saved = normalizeProfile(summary.data.profile);
       setP(saved);
       if (
         [saved.skinFeel, saved.sensitivity, saved.currentCare, saved.lifestyle].every((v) => v.trim()) &&
@@ -241,6 +328,10 @@ export default function Skin() {
     const body = { ...p, language: lang };
     setErr("");
     if (!isSignedIn) {
+      if (!storeSkinDraft(body)) {
+        setErr(tr("Enable browser storage to keep your answers through sign-in.", "فعّلي التخزين في المتصفح للاحتفاظ بإجاباتك أثناء تسجيل الدخول."));
+        return;
+      }
       setStep(6);
       return;
     }
@@ -248,7 +339,9 @@ export default function Skin() {
       { data: body },
       {
         onSuccess: (saved) => {
-          setP(saved);
+          clearSkinDraft();
+          setDraft(null);
+          setP(normalizeProfile({ ...body, ...saved }));
           invalidateBeauty(qc, ["summary", "routine"]);
           toast({ title: tr("Profile saved", "تم حفظ الملف") });
           setStep(6);
@@ -257,15 +350,37 @@ export default function Skin() {
       },
     );
   };
+  const resumed = useRef(false);
+  const guestPrompt = useRef(null);
+  useEffect(() => {
+    if (!isSignedIn && step === 6) guestPrompt.current?.focus();
+  }, [step, isSignedIn]);
+  useEffect(() => {
+    if (!draft || !isSignedIn || resumed.current) return;
+    if (draft.owner == null && !storeSkinDraft(draft.profile, user.id)) clearSkinDraft();
+    if (!summary.data || summary.isFetching) return;
+    resumed.current = true;
+    if (!summary.data.profile && draft.owner == null && step === 5) finishProfile();
+  }, [draft, isSignedIn, user?.id, summary.data, summary.isFetching, step]);
+  const incompleteResponse = tr(
+    "The analysis service returned an incomplete response. Check your history before retrying.",
+    "ردّ خدمة التحليل غير مكتمل. راجعي سجلّ القراءات قبل المحاولة مجددًا.",
+  );
   const runAnalysis = () => {
     if (!photo || !consent) return;
     setErr("");
     setRetake(false);
+    setResult(null);
     analyze.mutate(
       { data: { image: photo, consent: true, profile: { ...p, language: lang } } },
       {
         onSuccess: (a) => {
-          setResult(a);
+          if (typeof a?.usable !== "boolean") {
+            setErr(incompleteResponse);
+            invalidateBeauty(qc, ["summary", "analyses"]);
+            return;
+          }
+          setResult({ ...a, image: photo });
           if (a.usable) setReviewOpen(true);
           if (!a.usable) setRetake(true);
           setPhoto(null);
@@ -274,7 +389,7 @@ export default function Skin() {
         },
         onError: (e) => {
           setRetake(isRetake(e));
-          setErr(apiErrorMessage(e, tr));
+          setErr(e?.name === "ResponseParseError" ? incompleteResponse : apiErrorMessage(e, tr));
           invalidateBeauty(qc, ["summary"]);
         },
       },
@@ -290,7 +405,6 @@ export default function Skin() {
         photo={analyze.variables?.data.image}
       />
       <PageHeader
-        eyebrow={tr("Skin profile", "ملف البشرة")}
         title={tr("Let's get to know", "دعينا نتعرف على")}
         em={tr("your skin.", "بشرتك.")}
       >
@@ -300,14 +414,14 @@ export default function Skin() {
       <div className="grid gap-10 lg:grid-cols-[1.25fr_.75fr]">
         <div>
           {step < 6 ? (
-            <section className="rounded-[1.8rem] border bg-card p-6 md:p-10">
+            <section className="rounded-[1.8rem] border border-primary/25 bg-card p-6 md:p-10 [&_textarea]:border-primary/60 [&_input]:border-primary/60">
               <div className="flex items-center gap-2" aria-hidden>
                 {questions.map((_, i) => (
                   <span
                     key={i}
                     className={cn(
-                      "h-1 flex-1 rounded-full transition-colors duration-500",
-                      i <= step ? "bg-[var(--orchid)]" : "bg-muted",
+                      "h-1.5 flex-1 rounded-full transition-colors duration-500",
+                      i <= step ? "bg-[var(--champagne)]" : "bg-[#e6d9bf] dark:bg-[#74634a]",
                     )}
                   />
                 ))}
@@ -324,6 +438,11 @@ export default function Skin() {
                 {questions[step].q}
               </h2>
 
+              {draft && isSignedIn && step === 5 && !saveProfile.isPending && (
+                <p className="mt-3 text-sm text-muted-foreground">
+                  {tr("Your answers are ready. Review them before saving to your account.", "إجاباتك جاهزة. راجعيها قبل حفظها في حسابك.")}
+                </p>
+              )}
               {step === 3 && (
                 <p className="mt-3 text-sm text-muted-foreground">
                   {tr(
@@ -484,7 +603,7 @@ export default function Skin() {
               <div className="mt-10 flex items-center justify-between">
                 <Button
                   variant="ghost"
-                  className="rounded-full"
+                  className="rounded-full disabled:opacity-75"
                   disabled={step === 0}
                   onClick={() => setStep((s) => s - 1)}
                   data-testid="button-prev"
@@ -493,7 +612,7 @@ export default function Skin() {
                 </Button>
                 {step < 5 ? (
                   <Button
-                    className="rounded-full px-6"
+                    className="rounded-full px-6 disabled:bg-[#ece6d9] disabled:text-[#60492b] disabled:opacity-100 dark:disabled:bg-[#514638] dark:disabled:text-[#f3e6c9]"
                     disabled={!questions[step].valid}
                     onClick={() => setStep((s) => s + 1)}
                     data-testid="button-next"
@@ -504,21 +623,21 @@ export default function Skin() {
                   <Button
                     className="rounded-full px-6"
                     onClick={finishProfile}
-                    disabled={saveProfile.isPending}
+                    disabled={saveProfile.isPending || (isSignedIn && !!draft && summary.isLoading)}
                     data-testid="button-save-profile"
                   >
                     {saveProfile.isPending
                       ? tr("Saving…", "جارٍ الحفظ…")
                       : isSignedIn
                         ? tr("Save my profile", "احفظي ملفي")
-                        : tr("Continue", "متابعة")}
+                        : tr("Continue to sign in", "متابعة لتسجيل الدخول")}
                   </Button>
                 )}
               </div>
             </section>
           ) : (
             <section className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-[#f8f0f3] px-5 py-4 dark:bg-card">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-[#f7f2e8] px-5 py-4 dark:bg-card">
                 <span className="flex items-center gap-2 text-sm text-primary">
                   <Check className="h-4 w-4 text-[var(--rose)]" />
                   {isSignedIn
@@ -547,12 +666,15 @@ export default function Skin() {
               </div>
 
               {!isSignedIn ? (
+                <div ref={guestPrompt} tabIndex={-1} className="scroll-mt-24 outline-none">
                 <SignInPrompt
+                  title={tr("Sign in to continue", "سجّلي الدخول للمتابعة")}
                   body={tr(
-                    "Sign in to save your answers and request an optional photo reading.",
-                    "سجّلي الدخول لحفظ إجاباتك وطلب قراءة اختيارية بالصورة.",
+                    "Your answers are kept in this tab for one hour. Sign in or create an account here to continue without starting over.",
+                    "نحتفظ بإجاباتك في هذا التبويب لمدة ساعة. سجّلي الدخول أو أنشئي حسابًا هنا للمتابعة دون إعادة الإجابة.",
                   )}
                 />
+                </div>
               ) : (
                 <div className="rounded-[1.8rem] border bg-card p-6 md:p-9">
                   <p className="eyebrow">{tr("Optional photo reading", "قراءة اختيارية بالصورة")}</p>
@@ -568,7 +690,7 @@ export default function Skin() {
                   <div className="mt-6 space-y-5">
                     <PhotoInput
                       value={photo}
-                      onChange={setPhoto}
+                      onChange={(value) => { setPhoto(value); setRetake(false); setErr(""); setResult(null); }}
                       label={tr("Your photo", "صورتك")}
                       testId="skin-photo"
                     />
@@ -606,7 +728,7 @@ export default function Skin() {
                   </div>
                 </div>
               )}
-              {result && <AnalysisView a={result} />}
+              {result && <AnalysisView key={result.id} a={result} image={result.image} />}
             </section>
           )}
         </div>
@@ -655,8 +777,8 @@ export default function Skin() {
                   >
                     <p className="text-xs text-muted-foreground">{formatDate(a.createdAt, lang)}</p>
                     <p className="font-display text-lg text-primary">
-                      {a.usable
-                        ? skinHeading(a.skinType).title
+                      {a.usable !== false
+                        ? skinHeading(a.skinType).title || tr("Skin type not specified", "نوع البشرة غير محدد")
                         : tr("Retake requested", "طُلبت إعادة التصوير")}
                     </p>
                     <p className="line-clamp-2 text-xs text-muted-foreground">{a.summary}</p>
@@ -734,19 +856,12 @@ export default function Skin() {
                 onRetry={() => void savedPhoto.refetch()}
               />
             )}
-            {savedPhoto.data?.image && (
-              <img
-                src={savedPhoto.data.image}
-                alt={tr("Saved analysis photo", "صورة التحليل المحفوظة")}
-                className="mx-auto max-h-72 max-w-full rounded-2xl object-contain"
-              />
-            )}
             {savedPhoto.data?.image === null && (
               <p className="text-sm text-muted-foreground">
                 {tr("This reading has no saved photo.", "لا توجد صورة محفوظة لهذا التحليل.")}
               </p>
             )}
-            {savedAnalysis && <AnalysisView a={savedAnalysis} />}
+            {savedAnalysis && <AnalysisView key={savedAnalysis.id} a={savedAnalysis} image={savedPhoto.data?.image} />}
           </DialogContent>
         </Dialog>
       </div>

@@ -19,7 +19,7 @@ import Routine from "@/pages/routine";
 import Studio from "@/pages/studio";
 import Settings from "@/pages/settings";
 import Plans from "@/pages/plans";
-import { SignInPage, SignUpPage } from "@/pages/auth";
+import { AccountPage } from "@/pages/auth";
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
@@ -42,8 +42,8 @@ function Routes() {
           <Route path="/studio" component={Studio} />
           <Route path="/settings" component={Settings} />
           <Route path="/plans" component={Plans} />
-          <Route path="/sign-in/*?" component={SignInPage} />
-          <Route path="/sign-up/*?" component={SignUpPage} />
+          <Route path="/sign-in/*?" component={AccountPage} />
+          <Route path="/sign-up/*?" component={AccountPage} />
           <Route component={NotFound} />
         </Switch>
       </RoutedErrorBoundary>

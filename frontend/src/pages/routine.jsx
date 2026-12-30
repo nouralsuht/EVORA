@@ -116,10 +116,7 @@ export default function Routine() {
   );
   const generator = (
     <div className="rounded-[1.6rem] border bg-card p-6">
-      <p className="eyebrow">
-        {r ? tr("Refresh routine", "تحديث الروتين") : tr("Create routine", "إنشاء روتين")}
-      </p>
-      <p className="mt-2 text-sm text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         {tr(
           `Built from your profile, ${summary.data?.productsCount ?? 0} shelf products and your latest reading, if any.`,
           `يُبنى من ملفك و${summary.data?.productsCount ?? 0} من منتجات رفّك وآخر قراءة إن وُجدت.`,
@@ -146,14 +143,14 @@ export default function Routine() {
     </div>
   );
   return (
-    <Container className="routine-luxe">
+    <Container>
       <LoadingProgress
         pending={gen.isPending}
         success={gen.isSuccess}
         ar={lang === "ar"}
         label={tr("Creating your routine…", "جارٍ تجهيز روتينك…")}
       />
-      <PageHeader eyebrow="" title={tr("Your routine", "روتينك")} />
+      <PageHeader title={tr("Your", "روتينك")} em={tr("routine", "اليومي")} />
 
       {!isSignedIn && <SignInPrompt />}
       {isSignedIn && (summary.isLoading || routine.isLoading) && (

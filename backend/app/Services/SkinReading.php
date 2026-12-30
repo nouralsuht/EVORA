@@ -4,6 +4,24 @@ namespace App\Services;
 
 final class SkinReading
 {
+    public static function regions(array $item): array
+    {
+        if (!in_array($item['visibility'] ?? null, ['slight', 'noticeable'], true)
+            || !is_array($item['regions'] ?? null)) return [];
+        $valid = [];
+        foreach ($item['regions'] as $box) {
+            if (!is_array($box) || !array_is_list($box) || count($box) !== 4) continue;
+            foreach ($box as $v) {
+                if ((!is_int($v) && !is_float($v)) || $v < 0 || $v > 1000) continue 2;
+            }
+            [$top, $left, $bottom, $right] = $box;
+            if ($bottom <= $top || $right <= $left || $bottom - $top > 500 || $right - $left > 600) continue;
+            $valid[] = $box;
+            if (count($valid) === 6) break;
+        }
+        return $valid;
+    }
+
     public static function refine(?array $reading): ?array
     {
         if (!($reading['usable'] ?? false)) return $reading;

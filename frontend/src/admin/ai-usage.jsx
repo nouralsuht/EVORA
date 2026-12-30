@@ -157,7 +157,7 @@ export function AiUsage({ token, onNavigate }) {
           </label>
           <label>
             Plan <select value={membershipPlan} onChange={(event) => setMembershipPlan(event.currentTarget.value)}>
-              {[...plans]
+              {[...plans, { code: "plus", name: "Plus (15 AI actions)" }]
                 .sort((left, right) => Number(right.code === "premium") - Number(left.code === "premium"))
                 .map((plan) => (
                   <option key={plan.code} value={plan.code}>

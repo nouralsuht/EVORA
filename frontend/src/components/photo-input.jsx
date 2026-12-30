@@ -70,7 +70,7 @@ export function CameraCapture({ onCapture, onClose, facing = "user" }) {
           className={`h-full w-full object-cover ${facing === "user" ? "-scale-x-100" : ""} ${state === "live" ? "" : "hidden"}`}
         />
         {state !== "live" && (
-          <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-[#eacdd5]">
+          <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-[#ebd6aa]">
             {state === "error"
               ? error
               : tr(
@@ -85,7 +85,7 @@ export function CameraCapture({ onCapture, onClose, facing = "user" }) {
           <Button
             type="button"
             size="sm"
-            className="rounded-full bg-[#eacdd5] text-[#4b344b] hover:bg-white"
+            className="rounded-full bg-[#ebd6aa] text-[#242321] hover:bg-white"
             onClick={start}
             disabled={state === "starting"}
             data-testid="button-start-camera"
@@ -97,7 +97,7 @@ export function CameraCapture({ onCapture, onClose, facing = "user" }) {
           <Button
             type="button"
             size="sm"
-            className="rounded-full bg-[#eacdd5] text-[#4b344b] hover:bg-white"
+            className="rounded-full bg-[#ebd6aa] text-[#242321] hover:bg-white"
             onClick={capture}
             data-testid="button-capture"
           >
@@ -108,7 +108,7 @@ export function CameraCapture({ onCapture, onClose, facing = "user" }) {
           type="button"
           size="sm"
           variant="ghost"
-          className="rounded-full text-[#eacdd5] hover:bg-white/10 hover:text-white"
+          className="rounded-full text-[#ebd6aa] hover:bg-white/10 hover:text-white"
           onClick={() => {
             stop();
             onClose();
@@ -188,7 +188,7 @@ export function PhotoInput({ value, onChange, label, testId, facing = "user" }) 
             type="button"
             onClick={() => inputRef.current?.click()}
             data-testid={`button-upload-${testId}`}
-            className="lift flex flex-col items-center gap-2 rounded-2xl border border-dashed border-[#d9bccb] bg-[#f8f0f3]/60 px-4 py-8 text-sm text-primary dark:bg-muted"
+            className="lift flex flex-col items-center gap-2 rounded-2xl border border-dashed border-[#dfc99f] bg-[#f7f2e8]/60 px-4 py-8 text-sm text-primary dark:bg-muted"
           >
             <ImageUp className="h-5 w-5 text-[var(--rose)]" /> {tr("Upload a photo", "رفع صورة")}
           </button>
@@ -196,7 +196,7 @@ export function PhotoInput({ value, onChange, label, testId, facing = "user" }) 
             type="button"
             onClick={() => setCamera(true)}
             data-testid={`button-camera-${testId}`}
-            className="lift flex flex-col items-center gap-2 rounded-2xl border border-dashed border-[#d9bccb] bg-[#f8f0f3]/60 px-4 py-8 text-sm text-primary dark:bg-muted"
+            className="lift flex flex-col items-center gap-2 rounded-2xl border border-dashed border-[#dfc99f] bg-[#f7f2e8]/60 px-4 py-8 text-sm text-primary dark:bg-muted"
           >
             <Camera className="h-5 w-5 text-[var(--rose)]" /> {tr("Use camera", "استخدام الكاميرا")}
           </button>
@@ -219,13 +219,13 @@ export function PhotoInput({ value, onChange, label, testId, facing = "user" }) 
 export function AiConsent({ checked, onChange, withPhoto = true, savesPhoto = false, testId }) {
   const { tr } = useI18n();
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-2xl border bg-[#f8f0f3]/70 p-4 text-sm leading-relaxed dark:bg-muted">
+    <label className="flex cursor-pointer items-start gap-3 rounded-2xl border bg-[#f7f2e8]/70 p-4 text-sm leading-relaxed dark:bg-muted">
       <input
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
         data-testid={`checkbox-consent-${testId}`}
-        className="mt-1 h-4 w-4 accent-[#4b344b]"
+        className="mt-1 h-4 w-4 accent-[#242321]"
       />
       <span className="text-muted-foreground">
         {savesPhoto
@@ -235,8 +235,8 @@ export function AiConsent({ checked, onChange, withPhoto = true, savesPhoto = fa
             )
           : withPhoto
             ? tr(
-                "I agree to send this photo and my answers to the configured AI provider for this one request. LUMÉRA does not save the photo. Results are cosmetic observations, not a medical diagnosis, and uses one of my monthly AI actions.",
-                "أوافق على إرسال هذه الصورة وإجاباتي إلى مزوّد الذكاء الاصطناعي المحدد لهذا الطلب فقط. لا تحفظ LUMÉRA الصورة. النتائج ملاحظات تجميلية وليست تشخيصًا طبيًا، وتستخدم إجراءً واحدًا من إجراءاتي الشهرية.",
+                "I agree to send this photo and my answers to the configured AI provider for this one request. EVORA does not save the photo. Results are cosmetic observations, not a medical diagnosis, and uses one of my monthly AI actions.",
+                "أوافق على إرسال هذه الصورة وإجاباتي إلى مزوّد الذكاء الاصطناعي المحدد لهذا الطلب فقط. لا تحفظ EVORA الصورة. النتائج ملاحظات تجميلية وليست تشخيصًا طبيًا، وتستخدم إجراءً واحدًا من إجراءاتي الشهرية.",
               )
             : tr(
                 "I agree to send my profile, shelf and latest analysis text to the configured AI provider to generate this routine. This uses one of my monthly AI actions and is not medical advice.",

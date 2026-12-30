@@ -38,7 +38,7 @@ function ProductThumb({ product }) {
   if (!src || broken) {
     return (
       <div
-        className="grid h-full w-full place-items-center bg-[radial-gradient(circle_at_30%_20%,#eacdd5,transparent_70%)] dark:bg-muted"
+        className="grid h-full w-full place-items-center bg-[radial-gradient(circle_at_30%_20%,#efdbb1,transparent_70%)] dark:bg-muted"
         role="img"
         aria-label={product.name}
       >
@@ -113,7 +113,7 @@ function ProductCard({ product, idx }) {
       data-testid={`card-catalog-product-${idx}`}
       className="flex gap-4 rounded-2xl border bg-card p-3"
     >
-      <div className="h-24 w-20 shrink-0 isolate overflow-hidden rounded-lg bg-card dark:bg-[#f3e5ed]">
+      <div className="h-24 w-20 shrink-0 isolate overflow-hidden rounded-lg bg-card dark:bg-[#f5eddb]">
         <ProductThumb product={product} />
       </div>
       <div className="min-w-0 flex-1">
