@@ -1,30 +1,54 @@
-<h1 align="center">LUMERA · AI Beauty &amp; Skincare</h1>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="frontend/public/evora-ivory.svg">
+    <img src="frontend/public/evora-charcoal.png" alt="EVORA" width="250">
+  </picture>
+</p>
+
+<h1 align="center">EVORA &middot; AI skincare and virtual makeup</h1>
 
 <p align="center">
-  <img src="frontend/public/images/hero-after-wide.webp" alt="LUMERA virtual makeup and skincare preview" width="850">
+  <a href="#features">Features</a> &middot;
+  <a href="#memberships">Memberships</a> &middot;
+  <a href="#run-locally">Local setup</a> &middot;
+  <a href="#optional-integrations">Integrations</a> &middot;
+  <a href="#deployment-checklist">Deployment</a>
 </p>
 
 <p align="center">
-  <img alt="React" src="https://img.shields.io/badge/React-75485D?style=flat-square&amp;logo=react&amp;logoColor=FFFFFF">
-  <img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-5B3B50?style=flat-square&amp;logo=javascript&amp;logoColor=FFFFFF">
-  <img alt="Laravel" src="https://img.shields.io/badge/Laravel-75485D?style=flat-square&amp;logo=laravel&amp;logoColor=FFFFFF">
-  <img alt="MySQL" src="https://img.shields.io/badge/MySQL-EACDD5?style=flat-square&amp;logo=mysql&amp;logoColor=392637">
-  <img alt="MediaPipe" src="https://img.shields.io/badge/MediaPipe-EACDD5?style=flat-square&amp;logo=mediapipe&amp;logoColor=392637">
+  <img src="frontend/public/images/editorial/banner.jpg" alt="EVORA beauty campaign" width="850">
 </p>
 
-<p align="center">
-  <a href="#features">Features</a> · <a href="#tech-stack">Tech stack</a> · <a href="#run-locally">Run locally</a>
-</p>
+EVORA helps you build a skincare routine around products you already own. Answer five questions, add products to your shelf, then generate morning and evening steps. You can also try makeup on a photo or live camera without creating an account.
 
-LUMERA is a full-stack beauty application that combines photo-based skincare insights, virtual makeup, and a personal product shelf. Its skin analysis describes visible cosmetic features and offers general skincare guidance.
+[Watch the skin analysis and makeup demo](frontend/public/videos/evora-flow.mp4)
 
 ## Features
 
-- **Skin analysis** — Upload a face photo and get observations and skincare suggestions.
-- **Virtual makeup studio** — Try makeup in the browser using MediaPipe face landmarks and Canvas rendering. Save and reopen looks.
-- **My Shelf** — Manage skincare products, read product labels from photos, and generate a routine.
-- **Product catalog** — Browse skincare products and receive recommendations.
-- **Administration** — Manage customers and review feedback and AI usage. Stripe integration supports premium subscriptions when configured.
+| Area | What you can do |
+| --- | --- |
+| Skin profile | Answer a questionnaire, optionally submit a photo, and explore color-coded observations on a face map. |
+| Makeup studio | Preview shades with 478 facial landmarks, compare before and after, and save looks to your account. |
+| Product shelf | Add products manually or photograph a label and confirm the extracted details before saving. |
+| Daily routine | Generate morning and evening steps, review product suggestions and set reminders. |
+| Account | View previous readings, manage saved data and switch between English and Arabic or light and dark themes. |
+| Administration | Review activity, customer feedback and ratings, manage the catalog, and configure AI usage and memberships. |
+
+### How EVORA handles photos
+
+**Virtual makeup** runs in the browser with MediaPipe and Canvas. The preview stays on the device. Saved looks store makeup settings.
+
+**AI skin analysis** sends the submitted photo and questionnaire to the configured provider through Laravel. The account history stores the photo and reading. Users can delete saved readings. The results describe visible cosmetic features and do not establish a medical diagnosis.
+
+## Memberships
+
+| Plan | Displayed monthly price | Monthly AI actions | Activation |
+| --- | ---: | ---: | --- |
+| Free | 0 JOD | 5 | Account registration |
+| Plus | 10 JOD | 15 | Administrator |
+| Premium | 20 JOD | 25 | Stripe checkout or administrator |
+
+These are the default allowances. Administrators can adjust Free and Premium limits. Before accepting payments, verify the actual Stripe price and currency against the displayed offer.
 
 ## Tech stack
 
@@ -52,6 +76,8 @@ These steps use **Windows PowerShell** and a fresh GitHub checkout. The project 
 | API health | [http://127.0.0.1:8027/api/healthz](http://127.0.0.1:8027/api/healthz) |
 | Admin login | [http://127.0.0.1:8027/admin/login](http://127.0.0.1:8027/admin/login) |
 
+The repository uses port 8027 by default. If your local launcher uses 8026, follow [the port override instructions](#troubleshooting). Keep the existing `LUMERA_*` variable names because the application still reads them.
+
 Already set up? Skip to [daily startup](#daily-startup).
 
 ### 1. Install the prerequisites
@@ -77,8 +103,8 @@ Ensure the PHP configuration shown by `php --ini` enables PDO MySQL, mbstring, O
 ### 2. Download the project
 
 ```powershell
-git clone https://github.com/nouralsuht/LUMERA-AI-Beauty-and-Skincare.git
-cd LUMERA-AI-Beauty-and-Skincare
+git clone https://github.com/nouralsuht/EVORA.git
+cd EVORA
 ```
 
 If you downloaded a ZIP, extract it first. Open the folder containing `frontend`, `backend` and this README in VS Code. This is the repository root for all new terminals below.
@@ -99,7 +125,7 @@ In **terminal 1**, from the repository root, run the following once on a fresh c
 
 ```powershell
 cd backend
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 composer install
 php artisan key:generate
 ```
@@ -126,7 +152,7 @@ Save the file, then run these commands from `backend/`.
 ```powershell
 php artisan config:clear
 php artisan migrate
-php artisan serve
+php artisan serve --host=127.0.0.1 --port=8027
 ```
 
 Check [API health](http://127.0.0.1:8027/api/healthz). Expect `{"status":"ok"}`. Leave this terminal running.
@@ -165,7 +191,7 @@ Start MySQL and open two terminals at the repository root.
 
 ```powershell
 cd backend
-php artisan serve
+php artisan serve --host=127.0.0.1 --port=8027
 ```
 
 **Terminal 2 — React**
@@ -227,12 +253,24 @@ Configure these in `backend/.env` and restart Laravel after changes.
 
 | Feature | Configuration |
 | --- | --- |
-| AI label reading, routines and skin analysis | Set `NVIDIA_API_KEY` or both `AI_INTEGRATIONS_OPENAI_API_KEY` and `AI_INTEGRATIONS_OPENAI_BASE_URL`. NVIDIA takes priority when both are configured. |
-| Gemini skin analysis | Setting `GEMINI_API_KEY` sends submitted skin photos and questionnaires to Google for this feature. A failed request is not retried with a different provider. Other AI features still use the provider above. |
+| Skin analysis | Set `GEMINI_API_KEY`. Configure `GEMINI_SKIN_MODEL` and `GEMINI_SKIN_FALLBACK_MODEL` for the primary and fallback Gemini models. |
+| Product label reading | To use Gemini, set both `GEMINI_API_KEY` and `GEMINI_LABEL_MODEL`. Otherwise Laravel uses the provider configured for routines. |
+| Routine generation | Set `NVIDIA_API_KEY` and optionally `NVIDIA_AI_MODEL`, or configure `AI_INTEGRATIONS_OPENAI_API_KEY` and `AI_INTEGRATIONS_OPENAI_BASE_URL`. NVIDIA takes priority when both are configured. |
 | Premium subscriptions | Configure Stripe test values in `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PREMIUM_PRICE`. |
 | Routine reminder emails | Configure a mail provider and run `php artisan schedule:work` in another terminal under `backend/`. The default log mailer writes locally. |
 
-### Troubleshooting
+Laravel selects a provider before sending a request. A failed photo request is never forwarded to a different provider. Gemini alone does not enable routine generation.
+
+## Deployment checklist
+
+- Run `pnpm.cmd run build` in `frontend/`. The customer build goes to `frontend/dist/public/` and the admin build to `backend/public/admin-assets/`.
+- Serve Laravel from `backend/public/`. Route `/api/*`, `/admin*` and `/auth/google*` to Laravel before applying the React fallback to customer routes.
+- Enable HTTPS for camera access. Configure `APP_ENV=production`, `APP_DEBUG=false`, a persistent `APP_KEY`, and production URLs for `APP_URL` and `LUMERA_PUBLIC_URL`. Set `VITE_API_ORIGIN` before building the frontend.
+- Connect a persistent MySQL database, back it up and run `php artisan migrate --force` from `backend/`. A fresh deployment starts with an empty database unless you import existing data.
+- Register the production Google callback at `/auth/google/callback` and the Stripe webhook at `/api/billing/stripe/webhook`. Configure mail delivery and run `php artisan schedule:run` every minute for reminders.
+- Verify `/api/healthz`, email verification, sign-in, admin access, camera preview and each configured AI feature. Test payments in Stripe test mode before enabling live billing.
+
+## Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
