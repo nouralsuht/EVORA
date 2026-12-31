@@ -45,6 +45,7 @@ return [
     'stripe' => [
         'secret' => env('STRIPE_SECRET'),
         'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+        'plus_price' => env('STRIPE_PLUS_PRICE'),
         'premium_price' => env('STRIPE_PREMIUM_PRICE'),
         'previous_premium_price' => env('STRIPE_PREVIOUS_PREMIUM_PRICE'),
         'plans_url' => env('STRIPE_PLANS_URL', 'http://127.0.0.1:5181/plans'),

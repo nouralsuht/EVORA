@@ -27,6 +27,8 @@ export const GetBeautySummaryResponse = zod.object({
   aiRemaining: zod.number().int(),
   resetAt: zod.string(),
   billingAvailable: zod.boolean(),
+  plusBillingAvailable: zod.boolean().optional(),
+  stripeActive: zod.boolean().optional(),
   profile: zod.union([
     zod.object({
       skinFeel: zod.string().max(getBeautySummaryResponseProfileOneSkinFeelMax),

@@ -40,9 +40,9 @@ class BeautyAllowance
 
     private function activePlan(?string $user): string
     {
-        if ($user !== null && StripeSubscription::query()->where(['user_id' => $user, 'status' => 'active'])->exists()) {
-            return 'premium';
-        }
+        $stripePlan = $user === null ? null : StripeSubscription::query()
+            ->where(['user_id' => $user, 'status' => 'active'])->value('plan');
+        if ($stripePlan) return $stripePlan;
 
         return $user === null ? 'free' : (PremiumMembership::query()
             ->where('user_id', $user)

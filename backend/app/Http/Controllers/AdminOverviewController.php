@@ -192,7 +192,7 @@ class AdminOverviewController
                 $join->on('membership.user_id', '=', 'accounts.user_id')
                     ->where(fn ($query) => $query->whereNull('membership.ends_on')->orWhere('membership.ends_on', '>=', $date));
             })
-            ->selectRaw("CASE WHEN stripe.status = 'active' THEN 'premium' ELSE COALESCE(membership.plan, 'free') END AS plan_code, COUNT(*) AS total")
+            ->selectRaw("CASE WHEN stripe.status = 'active' THEN stripe.plan ELSE COALESCE(membership.plan, 'free') END AS plan_code, COUNT(*) AS total")
             ->groupBy('plan_code')->pluck('total', 'plan_code');
 
         $plans = ['free' => 'Free', 'plus' => 'Plus', 'premium' => 'Premium']

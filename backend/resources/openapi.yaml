@@ -271,6 +271,8 @@ components:
         aiRemaining: { type: integer }
         resetAt: { type: string }
         billingAvailable: { type: boolean }
+        plusBillingAvailable: { type: boolean }
+        stripeActive: { type: boolean }
         profile:
           anyOf: [{ $ref: "#/components/schemas/BeautyProfile" }, { type: "null" }]
         latestAnalysis:

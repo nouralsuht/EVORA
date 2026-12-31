@@ -46,7 +46,7 @@ class AdminCustomerController extends Controller
             })
             ->leftJoin('beauty_plans as plan', 'plan.code', '=', 'membership.plan')
             ->select('customer.user_id', 'profile.country', 'profile.analysis_count', 'profile.updated_at')
-            ->selectRaw("CASE WHEN $stripeActive THEN 'Premium' WHEN $membershipActive THEN COALESCE(plan.name, 'Premium') ELSE 'Free' END AS plan_name")
+            ->selectRaw("CASE WHEN $stripeActive AND stripe.plan = 'plus' THEN 'Plus' WHEN $stripeActive THEN 'Premium' WHEN $membershipActive THEN COALESCE(plan.name, CASE WHEN membership.plan = 'plus' THEN 'Plus' ELSE 'Premium' END) ELSE 'Free' END AS plan_name")
             ->selectRaw("CASE WHEN $stripeActive OR $membershipActive THEN 'active' WHEN stripe.checkout_id IS NOT NULL THEN COALESCE(stripe.status, 'pending') ELSE NULL END AS subscription_status")
             ->selectRaw("CASE WHEN $stripeActive THEN 'Stripe' WHEN $membershipActive THEN 'Admin' WHEN stripe.checkout_id IS NOT NULL THEN 'Stripe' ELSE NULL END AS subscription_source");
 

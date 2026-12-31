@@ -45,7 +45,7 @@ EVORA helps you build a skincare routine around products you already own. Answer
 | Plan | Displayed monthly price | Monthly AI actions | Activation |
 | --- | ---: | ---: | --- |
 | Free | 0 JOD | 5 | Account registration |
-| Plus | 10 JOD | 15 | Administrator |
+| Plus | 10 JOD | 15 | Stripe checkout or administrator |
 | Premium | 20 JOD | 25 | Stripe checkout or administrator |
 
 These are the default allowances. Administrators can adjust Free and Premium limits. Before accepting payments, verify the actual Stripe price and currency against the displayed offer.
@@ -256,7 +256,7 @@ Configure these in `backend/.env` and restart Laravel after changes.
 | Skin analysis | Set `GEMINI_API_KEY`. Configure `GEMINI_SKIN_MODEL` and `GEMINI_SKIN_FALLBACK_MODEL` for the primary and fallback Gemini models. |
 | Product label reading | To use Gemini, set both `GEMINI_API_KEY` and `GEMINI_LABEL_MODEL`. Otherwise Laravel uses the provider configured for routines. |
 | Routine generation | Set `NVIDIA_API_KEY` and optionally `NVIDIA_AI_MODEL`, or configure `AI_INTEGRATIONS_OPENAI_API_KEY` and `AI_INTEGRATIONS_OPENAI_BASE_URL`. NVIDIA takes priority when both are configured. |
-| Premium subscriptions | Configure Stripe test values in `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PREMIUM_PRICE`. |
+| Plus and Premium subscriptions | Set `STRIPE_SECRET` (test key), `STRIPE_WEBHOOK_SECRET`, distinct monthly `STRIPE_PLUS_PRICE` and `STRIPE_PREMIUM_PRICE` IDs, and `STRIPE_PLANS_URL` pointing to the customer plans page. Checkout accepts test mode only. |
 | Routine reminder emails | Configure a mail provider and run `php artisan schedule:work` in another terminal under `backend/`. The default log mailer writes locally. |
 
 Laravel selects a provider before sending a request. A failed photo request is never forwarded to a different provider. Gemini alone does not enable routine generation.

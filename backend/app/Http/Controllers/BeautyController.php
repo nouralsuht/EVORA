@@ -26,6 +26,8 @@ class BeautyController extends Controller
         $count = fn ($model) => $user ? $model::query()->where('user_id', $user)->count() : 0;
         return response()->json([
             'signedIn' => $user !== null, ...$this->allowance->summary($user), 'billingAvailable' => BeautyStripeController::configured(),
+            'plusBillingAvailable' => BeautyStripeController::plusConfigured(),
+            'stripeActive' => $user !== null && \App\Models\StripeSubscription::query()->where(['user_id' => $user, 'status' => 'active'])->exists(),
             'analysesCount' => $count(SkinAnalysis::class), 'productsCount' => $count(BeautyProduct::class), 'looksCount' => $count(MakeupLook::class),
             'profile' => $this->store->data(BeautyProfile::class, $user),
             'latestAnalysis' => SkinReading::refine($this->store->latest(SkinAnalysis::class, $user)),

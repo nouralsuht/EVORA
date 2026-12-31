@@ -20,6 +20,13 @@ class BeautyStripeController
             && config('services.stripe.plans_url');
     }
 
+    public static function plusConfigured(): bool
+    {
+        $price = config('services.stripe.plus_price');
+        return self::configured() && filled($price)
+            && !in_array($price, [config('services.stripe.premium_price'), config('services.stripe.previous_premium_price')], true);
+    }
+
     private function stripe()
     {
         $client = Http::baseUrl('https://api.stripe.com/v1')->withToken(config('services.stripe.secret'))
@@ -35,12 +42,13 @@ class BeautyStripeController
     public function checkout(Request $request, CustomerIdentity $identity): JsonResponse
     {
         $user = $identity->required($request);
-        abort_unless(self::configured(), 503, 'Stripe sandbox is not configured.');
-        $url = DB::transaction(function () use ($user) {
+        $plan = $request->validate(['plan' => ['required', 'in:plus,premium']])['plan'];
+        abort_unless($plan === 'plus' ? self::plusConfigured() : self::configured(), 503);
+        $url = DB::transaction(function () use ($user, $plan) {
             $rows = StripeSubscription::query();
             $rows->insertOrIgnore(['user_id' => $user]);
             $row = $rows->where('user_id', $user)->lockForUpdate()->first();
-            $price = config('services.stripe.premium_price');
+            $price = config("services.stripe.{$plan}_price");
             if ($row->subscription_id && !in_array($row->status, ['canceled', 'incomplete_expired'], true)) {
                 abort(409, 'You already have a Stripe subscription.');
             }
@@ -58,13 +66,13 @@ class BeautyStripeController
                 'mode' => 'subscription',
                 'allowed_payment_method_types' => ['card'],
                 'line_items' => [['price' => $price, 'quantity' => 1]],
-                'success_url' => $plans.'?checkout=success',
+                'success_url' => $plans.'?checkout=success&plan='.$plan,
                 'cancel_url' => $plans.'?checkout=cancelled',
             ];
             $key = hash('sha256', json_encode([$user, $row->checkout_id, $payload], JSON_THROW_ON_ERROR));
             $session = $this->stripe()->withHeaders(['Idempotency-Key' => $key])
                 ->post('checkout/sessions', $payload)->throw()->json();
-            $rows->where('user_id', $user)->update(['checkout_id' => $session['id'], 'subscription_id' => null, 'status' => null]);
+            $rows->where('user_id', $user)->update(['checkout_id' => $session['id'], 'plan' => $plan, 'subscription_id' => null, 'status' => null]);
             return $session['url'];
         });
         return response()->json(['url' => $url]);
@@ -86,11 +94,9 @@ class BeautyStripeController
 
             $id = $session['subscription'];
             $subscription = $this->stripe()->get('subscriptions/'.$id)->throw()->json();
-            $priceMatches = collect($subscription['items']['data'])->contains(
-                fn ($item) => $this->isPremiumPrice($item['price']['id'])
-            );
-            $status = $priceMatches ? $subscription['status'] : 'unmapped';
-            $rows->update(['subscription_id' => $id, 'status' => $status]);
+            $plan = $this->subscriptionPlan($subscription);
+            $status = $plan ? $subscription['status'] : 'unmapped';
+            $rows->update(['subscription_id' => $id, 'status' => $status, 'plan' => $plan ?? $row->plan]);
 
             return $status === 'active';
         });
@@ -126,23 +132,27 @@ class BeautyStripeController
             }
             if (!$row) return;
             $subscription = $this->stripe()->get('subscriptions/'.$id)->throw()->json();
-            $priceMatches = collect($subscription['items']['data'])->contains(
-                fn ($item) => $this->isPremiumPrice($item['price']['id'])
-            );
+            $plan = $this->subscriptionPlan($subscription);
             $rows->where('user_id', $row->user_id)->update([
                 'subscription_id' => $id,
-                'status' => $priceMatches ? $subscription['status'] : 'unmapped',
+                'plan' => $plan ?? $row->plan,
+                'status' => $plan ? $subscription['status'] : 'unmapped',
             ]);
         });
 
         return response()->json(['received' => true]);
     }
 
-    private function isPremiumPrice(string $id): bool
+    private function subscriptionPlan(array $subscription): ?string
     {
-        return $id !== '' && in_array($id, [
+        $items = $subscription['items']['data'] ?? [];
+        if (count($items) !== 1) return null;
+        $id = $items[0]['price']['id'] ?? null;
+        if (!is_string($id) || $id === '') return null;
+        if (in_array($id, [
             config('services.stripe.premium_price'),
             config('services.stripe.previous_premium_price'),
-        ], true);
+        ], true)) return 'premium';
+        return $id === config('services.stripe.plus_price') ? 'plus' : null;
     }
 }

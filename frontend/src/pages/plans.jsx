@@ -100,7 +100,7 @@ export function Membership({ embedded = false }) {
   const [paymentError, setPaymentError] = useState(false);
   const checkoutResult = !embedded && new URLSearchParams(window.location.search).get("checkout");
   const shouldConfirm =
-    !!isSignedIn && data?.billingAvailable && data.plan !== "premium" && checkoutResult === "success";
+    !!isSignedIn && data?.billingAvailable && !data.stripeActive && checkoutResult === "success";
   useEffect(() => {
     if (!shouldConfirm) return;
     const controller = new AbortController();
@@ -111,14 +111,14 @@ export function Membership({ embedded = false }) {
       .catch(() => {});
     return () => controller.abort();
   }, [shouldConfirm, refetch]);
-  const subscribe = async () => {
-    setBusy(true);
+  const subscribe = async (plan) => {
+    setBusy(plan);
     setPaymentError(false);
     try {
-      const result = await customFetch("/api/billing/stripe/checkout", { method: "POST" });
+      const result = await customFetch("/api/billing/stripe/checkout", { method: "POST", body: JSON.stringify({ plan }) });
       window.location.assign(result.url);
     } catch {
-      setPaymentError(true);
+      setPaymentError(plan);
       setBusy(false);
     }
   };
@@ -131,12 +131,37 @@ export function Membership({ embedded = false }) {
     tr("In-app reminders and calendar export", "تذكيرات داخل التطبيق وإمكانية إضافتها للتقويم"),
   ];
   const primaryAction = `${actionClass} bg-primary text-primary-foreground hover:bg-primary/90`;
+  const paymentAction = (plan) => {
+    if (!data) return null;
+    if (data.stripeActive) {
+      return <p className="text-sm">{tr("You already have an active subscription.", "لديكِ اشتراك فعّال بالفعل.")}</p>;
+    }
+    if (!(plan === "plus" ? data.plusBillingAvailable : data.billingAvailable)) {
+      return <p className="text-sm">{tr("Activated by an administrator", "التفعيل عن طريق الإدارة")}</p>;
+    }
+    if (!isSignedIn) {
+      return <Link href="/sign-in" className={primaryAction}>{tr("Sign in to subscribe", "سجّلي الدخول للاشتراك")}</Link>;
+    }
+    return (
+      <>
+        <button type="button" disabled={!!busy} className={primaryAction} onClick={() => void subscribe(plan)}>
+          {busy === plan ? tr("Opening checkout…", "جارٍ فتح صفحة الدفع…")
+            : plan === "plus" ? tr("Subscribe to Plus", "اشتركي في بلس")
+            : tr("Subscribe to Premium", "اشتركي في بريميوم")}
+          <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />
+        </button>
+        {paymentError === plan && <p role="alert" className="mt-3 text-sm text-destructive">
+          {tr("Could not open Stripe Checkout.", "تعذّر فتح صفحة الدفع.")}
+        </p>}
+      </>
+    );
+  };
   const current = (code) => !!isSignedIn && data?.plan === code;
   return (
     <>
       <LoadingProgress
         compact
-        pending={busy}
+        pending={!!busy}
         success={false}
         pace={3500}
         ar={lang === "ar"}
@@ -149,8 +174,8 @@ export function Membership({ embedded = false }) {
       {isSignedIn && <UsageMeter showUpgrade={false} className="mb-6 max-w-md" />}
       {checkoutResult === "success" && (
         <p role="status" className="mb-6 rounded-xl border bg-secondary px-4 py-3 text-sm text-primary">
-          {current("premium")
-            ? tr("Premium is active.", "اشتراك بريميوم مفعّل.")
+          {data?.stripeActive
+            ? current("plus") ? tr("Plus is active.", "اشتراك بلس مفعّل.") : tr("Premium is active.", "اشتراك بريميوم مفعّل.")
             : tr(
                 "Waiting for Stripe confirmation. Refresh to check your plan.",
                 "بانتظار تأكيد Stripe. حدّثي الصفحة للتحقق من خطتك.",
@@ -185,12 +210,7 @@ export function Membership({ embedded = false }) {
           current={current("plus")}
           features={[...sharedFeatures, tr("Private makeup studio on your device", "استوديو مكياج خاص على جهازك")]}
         >
-          <p className="text-center text-sm">{tr("Activated by an administrator", "التفعيل عن طريق الإدارة")}</p>
-          {!isSignedIn && (
-            <Link href="/sign-up" className={actionClass + " mt-2 border text-primary"}>
-              {tr("Create an account", "أنشئي حسابًا")} <ArrowUpRight size={16} />
-            </Link>
-          )}
+          {paymentAction("plus")}
         </PlanCard>
         <PlanCard
           code="premium"
@@ -207,38 +227,7 @@ export function Membership({ embedded = false }) {
             tr("Private makeup studio on your device", "استوديو مكياج خاص على جهازك"),
           ]}
         >
-          {data?.billingAvailable ? (
-            <>
-              {isSignedIn ? (
-                <button
-                  type="button"
-                  onClick={() => void subscribe()}
-                  disabled={busy}
-                  className={primaryAction}
-                >
-                  {busy
-                    ? tr("Opening checkout…", "جاري فتح صفحة الدفع…")
-                    : tr("Subscribe to Premium", "اشتركي في بريميوم")}
-                  <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />
-                </button>
-              ) : (
-                <Link href="/sign-in" className={primaryAction}>
-                  {tr("Sign in to subscribe", "سجّلي الدخول للاشتراك")}
-                </Link>
-              )}
-            </>
-          ) : (
-            data && (
-              <p className="text-sm text-muted-foreground">
-                {tr("Activated by an administrator", "التفعيل عن طريق الأدمن")}
-              </p>
-            )
-          )}
-          {paymentError && (
-            <p role="alert" className="mt-3 text-sm text-destructive">
-              {tr("Could not open Stripe Checkout.", "تعذّر فتح صفحة الدفع.")}
-            </p>
-          )}
+          {paymentAction("premium")}
         </PlanCard>
         {data?.customPlans?.map((plan) => (
           <PlanCard
