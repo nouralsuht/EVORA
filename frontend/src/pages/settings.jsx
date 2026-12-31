@@ -1,3 +1,5 @@
+import { RequiredMark } from "../components/field-label";
+import { validWaterInterval } from "../utils/field-validation";
 import { LoadingProgress } from "@/components/loading-progress";
 import { ExperienceReview } from "@/components/experience-review";
 import { clearLookPreviews } from "@/utils/look-settings";
@@ -87,11 +89,11 @@ export default function Settings() {
     }
   }, [rem.data]);
   const set = (k, v) => setR((o) => ({ ...o, [k]: v }));
-  const intervalOk = r.waterInterval >= 30 && r.waterInterval <= 480;
+  const intervalOk = !r.waterEnabled || validWaterInterval(r.waterInterval);
   const onSave = () => {
     if (!intervalOk) return;
     save.mutate(
-      { data: { ...r, timezone: tz() } },
+      { data: { ...r, waterInterval: validWaterInterval(r.waterInterval) ? r.waterInterval : 120, timezone: tz() } },
       {
         onSuccess: (d) => {
           qc.setQueryData(getGetBeautyRemindersQueryKey(), d);
@@ -228,10 +230,10 @@ export default function Settings() {
                     <label className="min-w-0 rounded-2xl border border-[var(--champagne)]/30 bg-[var(--champagne)]/10 p-3 text-primary sm:p-4">
                       <span className="flex items-center gap-2 text-sm font-medium">
                         <Sun className="h-4 w-4 text-[var(--champagne)]" />
-                        {tr("Morning", "الصباح")}
+                        {tr("Morning", "الصباح")}<RequiredMark />
                       </span>
                       <Input
-                        type="time"
+                        type="time" required
                         dir="ltr"
                         value={r.morningTime}
                         onChange={(e) => set("morningTime", e.target.value)}
@@ -242,10 +244,10 @@ export default function Settings() {
                     <label className="min-w-0 rounded-2xl border border-[var(--orchid)]/30 bg-[var(--orchid)]/10 p-3 text-primary sm:p-4">
                       <span className="flex items-center gap-2 text-sm font-medium">
                         <Moon className="h-4 w-4 text-[var(--orchid)]" />
-                        {tr("Evening", "المساء")}
+                        {tr("Evening", "المساء")}<RequiredMark />
                       </span>
                       <Input
-                        type="time"
+                        type="time" required
                         dir="ltr"
                         value={r.eveningTime}
                         onChange={(e) => set("eveningTime", e.target.value)}
@@ -256,7 +258,7 @@ export default function Settings() {
                   </div>
                   <fieldset className="min-w-0 px-4 pb-5 sm:px-5">
                     <legend className="mb-2 text-sm font-medium text-primary">
-                      {tr("Repeat on", "أيام التكرار")}
+                      {tr("Repeat on", "أيام التكرار")}<RequiredMark />
                     </legend>
                     <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
                       {[
@@ -311,12 +313,12 @@ export default function Settings() {
                   </label>
                   {r.waterEnabled && (
                     <label className="mt-4 block text-sm text-primary">
-                      {tr("Every (minutes, 30 to 480)", "كل (دقائق، من 30 إلى 480)")}
+                      {tr("Every (minutes, 30 to 480)", "كل (دقائق، من 30 إلى 480)")}<RequiredMark />
                       <Input
                         type="number"
                         min={30}
                         max={480}
-                        step={15}
+                        step={1} required
                         value={r.waterInterval}
                         onChange={(e) => set("waterInterval", Number(e.target.value))}
                         className="mt-1.5 max-w-[160px] rounded-xl"
@@ -325,7 +327,7 @@ export default function Settings() {
                       />
                       {!intervalOk && (
                         <span className="mt-1 block text-xs text-destructive">
-                          {tr("Choose between 30 and 480 minutes.", "اختاري بين 30 و480 دقيقة.")}
+                          {tr("Enter a whole number from 30 to 480 minutes.", "أدخلي عددًا صحيحًا بين 30 و480 دقيقة.")}
                         </span>
                       )}
                     </label>
@@ -466,9 +468,9 @@ export default function Settings() {
                 <fieldset disabled={sendingFeedback} className="space-y-4">
                   <div className="grid gap-4 sm:grid-cols-[1fr_2fr]">
                     <label className="block space-y-1 text-sm font-medium text-primary">
-                      {tr("Type", "النوع")}
+                      {tr("Type", "النوع")}<RequiredMark />
                       <select
-                        name="type"
+                        name="type" required
                         className="block h-10 w-full rounded-xl border border-input bg-background px-3"
                       >
                         <option value="suggestion">{tr("Suggestion", "اقتراح")}</option>
@@ -476,12 +478,12 @@ export default function Settings() {
                       </select>
                     </label>
                     <label className="block space-y-1 text-sm font-medium text-primary">
-                      {tr("Subject", "العنوان")}
-                      <Input name="subject" maxLength={150} required className="rounded-xl bg-background" />
+                      {tr("Subject", "العنوان")}<RequiredMark />
+                      <Input name="subject" pattern=".*\S.*" maxLength={150} required className="rounded-xl bg-background" />
                     </label>
                   </div>
                   <label className="block space-y-1 text-sm font-medium text-primary">
-                    {tr("Message", "التفاصيل")}
+                    {tr("Message", "التفاصيل")}<RequiredMark />
                     <Textarea
                       name="message"
                       rows={4}
@@ -579,7 +581,8 @@ export default function Settings() {
                           )}
                         </AlertDialogDescription>
                       </AlertDialogHeader>
-                      <Input
+                      <label htmlFor="confirmText">{tr("Confirmation", "التأكيد")}<RequiredMark /></label>
+                      <Input id="confirmText" required
                         value={confirmText}
                         onChange={(e) => setConfirmText(e.target.value)}
                         className="rounded-xl"
@@ -650,7 +653,8 @@ export default function Settings() {
                           )}
                         </AlertDialogDescription>
                       </AlertDialogHeader>
-                      <Input
+                      <label htmlFor="accountText">{tr("Confirmation", "التأكيد")}<RequiredMark /></label>
+                      <Input id="accountText" required
                         value={accountText}
                         onChange={(e) => setAccountText(e.target.value)}
                         className="rounded-xl"

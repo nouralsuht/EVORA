@@ -77,7 +77,7 @@ function Login({ message, onSignIn }) {
         </h1>
       </div>
       <form id="admin-login-form" onSubmit={signIn}>
-        <label htmlFor="email">Email address</label>
+        <label htmlFor="email">Email address *</label>
         <input
           id="email"
           name="email"
@@ -86,7 +86,7 @@ function Login({ message, onSignIn }) {
           placeholder="you@example.com"
           required
         />
-        <label htmlFor="password">Password</label>
+        <label htmlFor="password">Password *</label>
         <div className="password-field">
           <input
             id="password"

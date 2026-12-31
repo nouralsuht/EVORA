@@ -92,9 +92,10 @@ export function AiUsage({ token, onNavigate }) {
             <div key={code} className={`ai-card${code === "premium" ? " ai-premium" : ""}`}>
               <h3>{name}</h3>
               <label>
-                Monthly AI actions per account
+                Monthly AI actions per account *
                 <input
                   {...limitInput}
+                  min={code === "premium" ? Number(limits.free ?? data.monthlyLimit) : 0}
                   value={limits[code] ?? monthlyLimit}
                   disabled={busy}
                   onChange={(event) => {
@@ -127,10 +128,10 @@ export function AiUsage({ token, onNavigate }) {
         <h3>Add a subscription plan</h3>
         <div className="ai-grid">
           <label>
-            Plan name <input name="name" maxLength={60} placeholder="e.g. Plus" required />
+            Plan name * <input name="name" pattern=".*\S.*" maxLength={60} placeholder="e.g. Plus" required />
           </label>
           <label>
-            Monthly AI actions <input name="monthlyLimit" {...limitInput} />
+            Monthly AI actions * <input name="monthlyLimit" {...limitInput} />
           </label>
         </div>
         <button type="submit" disabled={busy || !data}>
@@ -153,10 +154,10 @@ export function AiUsage({ token, onNavigate }) {
         </p>
         <div className="ai-grid">
           <label>
-            Customer reference <input name="reference" pattern="[A-Fa-f0-9]{12}" required />
+            Customer reference * <input name="reference" pattern="[A-Fa-f0-9]{12}" required />
           </label>
           <label>
-            Plan <select value={membershipPlan} onChange={(event) => setMembershipPlan(event.currentTarget.value)}>
+            Plan * <select required value={membershipPlan} onChange={(event) => setMembershipPlan(event.currentTarget.value)}>
               {[...plans, { code: "plus", name: "Plus (15 AI actions)" }]
                 .sort((left, right) => Number(right.code === "premium") - Number(left.code === "premium"))
                 .map((plan) => (
@@ -167,8 +168,9 @@ export function AiUsage({ token, onNavigate }) {
             </select>
           </label>
           <label>
-            Membership duration
+            Membership duration {membershipPlan !== "free" && "*"}
             <select
+              required={membershipPlan !== "free"}
               value={duration}
               disabled={membershipPlan === "free"}
               onChange={(event) => setDuration(event.currentTarget.value)}
@@ -182,7 +184,7 @@ export function AiUsage({ token, onNavigate }) {
           </label>
           {customEnd && (
             <label>
-              Membership end date <input name="endsOn" type="date" required />
+              Membership end date * <input name="endsOn" type="date" min={new Date().toISOString().slice(0, 10)} required />
             </label>
           )}
         </div>

@@ -1,3 +1,4 @@
+import { RequiredMark, OptionalMark } from "../components/field-label";
 import { LoadingProgress } from "@/components/loading-progress";
 import { ExperienceReview } from "@/components/experience-review";
 import { useState } from "react";
@@ -74,6 +75,7 @@ function ProductForm({ initial, note, onSubmit, pending, submitLabel }) {
   return (
     <form
       className="space-y-4"
+      onInvalid={() => setTouched(true)}
       onSubmit={(e) => {
         e.preventDefault();
         setTouched(true);
@@ -94,9 +96,10 @@ function ProductForm({ initial, note, onSubmit, pending, submitLabel }) {
       )}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="text-sm text-primary">
-          {tr("Product name", "اسم المنتج")} *
+          {tr("Product name", "اسم المنتج")}<RequiredMark />
           <Input
             data-testid="input-product-name"
+            required
             maxLength={200}
             value={f.name}
             onChange={(e) => set("name", e.target.value)}
@@ -113,7 +116,7 @@ function ProductForm({ initial, note, onSubmit, pending, submitLabel }) {
           )}
         </label>
         <label className="text-sm text-primary">
-          {tr("Brand", "العلامة التجارية")}
+          {tr("Brand", "العلامة التجارية")}<OptionalMark />
           <Input
             data-testid="input-product-brand"
             maxLength={150}
@@ -124,7 +127,7 @@ function ProductForm({ initial, note, onSubmit, pending, submitLabel }) {
         </label>
       </div>
       <div>
-        <p className="text-sm text-primary">{tr("Category", "الفئة")}</p>
+        <p className="text-sm text-primary">{tr("Category", "الفئة")}<OptionalMark /></p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {cats.map((c) => (
             <button
@@ -139,6 +142,7 @@ function ProductForm({ initial, note, onSubmit, pending, submitLabel }) {
           ))}
         </div>
         <Input
+          aria-label={tr("Category (optional)", "الفئة (اختياري)")}
           data-testid="input-product-category"
           maxLength={100}
           value={f.category}
@@ -148,7 +152,7 @@ function ProductForm({ initial, note, onSubmit, pending, submitLabel }) {
         />
       </div>
       <label className="block text-sm text-primary">
-        {tr("Ingredients", "المكونات")}
+        {tr("Ingredients", "المكونات")}<OptionalMark />
         <Textarea
           data-testid="input-product-ingredients"
           maxLength={5000}
@@ -160,7 +164,7 @@ function ProductForm({ initial, note, onSubmit, pending, submitLabel }) {
         />
       </label>
       <label className="block text-sm text-primary">
-        {tr("Directions", "طريقة الاستخدام")}
+        {tr("Directions", "طريقة الاستخدام")}<OptionalMark />
         <Textarea
           data-testid="input-product-instructions"
           maxLength={3000}
@@ -171,20 +175,20 @@ function ProductForm({ initial, note, onSubmit, pending, submitLabel }) {
         />
       </label>
       <label className="block text-sm text-primary">
-        {tr("When to use (from the label)", "وقت الاستخدام حسب العبوة")}
+        {tr("When to use (from the label)", "وقت الاستخدام حسب العبوة")}<OptionalMark />
         <Input className="mt-2" maxLength={160} value={f.timing} onChange={(e) => set("timing", e.target.value)}
           placeholder={tr("Enter only if printed on the label", "أدخلي الوقت إذا كان مذكورًا على العبوة")} />
       </label>
       <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[var(--orchid)]/40 bg-[#f7f2e8] p-4 text-sm dark:bg-muted">
         <input
-          type="checkbox"
+          type="checkbox" required
           checked={f.confirmed}
           onChange={(e) => set("confirmed", e.target.checked)}
           data-testid="checkbox-product-confirmed"
           className="mt-1 h-4 w-4 accent-[#242321]"
         />
         <span>
-          {tr(
+          <RequiredMark /> {tr(
             "I checked these details against the actual label. EVORA does not verify products externally.",
             "راجعتُ هذه التفاصيل مع الملصق الفعلي. لا تتحقق EVORA من المنتجات خارجيًا.",
           )}
@@ -542,6 +546,7 @@ export default function Products() {
                   value={front}
                   onChange={setFront}
                   label={tr("Front of the product", "واجهة المنتج")}
+                  required
                   testId="label-front"
                   facing="environment"
                 />
@@ -554,14 +559,14 @@ export default function Products() {
                 />
                 <label className="flex cursor-pointer items-start gap-3 rounded-2xl border bg-[#f7f2e8]/70 p-4 text-sm dark:bg-muted">
                   <input
-                    type="checkbox"
+                    type="checkbox" required
                     checked={consent}
                     onChange={(e) => setConsent(e.target.checked)}
                     data-testid="checkbox-consent-label"
                     className="mt-1 h-4 w-4 accent-[#242321]"
                   />
                   <span className="text-muted-foreground">
-                    {tr(
+                    <RequiredMark /> {tr(
                       "I agree to send the photos to the AI provider for one reading. Saving the product keeps a small front photo on my shelf. The back photo is not saved. This uses one AI action.",
                       "أوافق على إرسال الصور لمزوّد الذكاء الاصطناعي لقراءة واحدة. عند حفظ المنتج تُحفظ نسخة مصغّرة من صورته الأمامية على رفّي دون الخلفية. تُحتسب عملية واحدة.",
                     )}

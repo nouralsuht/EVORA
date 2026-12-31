@@ -40,7 +40,10 @@ class BeautyController extends Controller
         foreach (['skinFeel', 'sensitivity', 'currentCare', 'lifestyle'] as $field) {
             if (!trim($p[$field] ?? '')) throw new BeautyException(400, 'Please answer all five skin questions.', 'PROFILE_REQUIRED');
         }
-        if (empty($p['concerns'])) throw new BeautyException(400, 'Please answer all five skin questions.', 'PROFILE_REQUIRED');
+        if (empty($p['concerns']) || in_array('', array_map('trim', $p['concerns']), true)
+            || mb_strlen(trim($p['currentCare'])) < 2 || mb_strlen(trim($p['lifestyle'])) < 2) {
+            throw new BeautyException(400, 'Please answer all five skin questions.', 'PROFILE_REQUIRED');
+        }
     }
 
     private function upsertProfile(string $user, array $p): void
@@ -50,7 +53,29 @@ class BeautyController extends Controller
 
     private function input(Request $r, string $schema): array
     {
-        return Contract::input($schema, $r->json()->all());
+        $payload = $r->json()->all();
+        $profileDefaults = ['budget' => '', 'country' => ''];
+        if ($schema === 'BeautyProfile') {
+            $payload += $profileDefaults;
+        } elseif ($schema === 'SkinPhotoInput' && is_array($payload['profile'] ?? null)) {
+            $payload['profile'] += $profileDefaults;
+        } elseif ($schema === 'ProductInput') {
+            $payload += ['brand' => '', 'category' => '', 'ingredients' => '', 'instructions' => ''];
+        }
+        $data = Contract::input($schema, $payload);
+        if ($schema === 'LookInput') {
+            $data['name'] = trim($data['name']);
+            if ($data['name'] === '') throw new BeautyException(400, 'Enter a look name.', 'VALIDATION_ERROR');
+        }
+        if (in_array($schema, ['BeautyProfile', 'SkinPhotoInput'], true)) {
+            $profile = $schema === 'BeautyProfile' ? $data : $data['profile'];
+            $this->profileComplete($profile);
+            $budget = trim($profile['budget'] ?? '');
+            if ($budget !== '' && \App\Services\RoutineSelection::parseBudget($budget) === null) {
+                throw new BeautyException(400, 'Enter a valid budget in JOD.', 'VALIDATION_ERROR');
+            }
+        }
+        return $data;
     }
 
     public function profile(Request $r)
@@ -101,7 +126,6 @@ class BeautyController extends Controller
         $user = $this->identity->required($r);
         $input = $this->input($r, 'SkinPhotoInput');
         $this->consent($input);
-        $this->profileComplete($input['profile']);
         $image = $this->ai->image($input['image']);
         $result = $this->allowance->run($user, function () use ($user, $input, $image) {
             $out = $this->ai->observe($image, $input['profile']);

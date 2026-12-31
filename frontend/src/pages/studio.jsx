@@ -1,3 +1,4 @@
+import { RequiredMark } from "../components/field-label";
 import { LoadingProgress } from "@/components/loading-progress";
 import { ExperienceReview } from "@/components/experience-review";
 import { useRef, useState } from "react";
@@ -1007,7 +1008,11 @@ export default function Studio() {
                     onSaveLook();
                   }}
                 >
+                  <label htmlFor="look-name" className="w-full text-sm font-medium">{tr("Look name", "اسم الإطلالة")}<RequiredMark /></label>
                   <Input
+                    id="look-name"
+                    required
+                    pattern=".*\S.*"
                     value={lookName}
                     onChange={(e) => setLookName(e.target.value)}
                     maxLength={100}

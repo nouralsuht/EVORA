@@ -317,7 +317,7 @@ export function CatalogRecommendations({ routineId, compact, period }) {
               }}
             >
               <label className="flex items-center gap-2">
-                {tr("Try a budget (JOD)", "جرّبي ميزانية بالدينار")}
+                {tr("Try a budget (JOD, optional)", "جرّبي ميزانية بالدينار (اختياري)")}
                 <input
                   className="w-24 rounded-xl border bg-card px-3 py-2"
                   inputMode="decimal"

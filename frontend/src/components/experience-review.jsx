@@ -1,3 +1,4 @@
+import { RequiredMark } from "./field-label";
 import { LoadingProgress } from "@/components/loading-progress";
 import { useState } from "react";
 
@@ -66,7 +67,7 @@ function ReviewContent({ onClose, experience }) {
           {tr("How was your experience?", "كيف كانت تجربتك؟")}
         </DialogTitle>
         <DialogDescription>
-          {tr("Choose a rating from 1 to 5.", "اختاري تقييمًا من ١ إلى ٥.")}
+          {tr("Choose a rating from 1 to 5.", "اختاري تقييمًا من ١ إلى ٥.")}<RequiredMark />
         </DialogDescription>
       </div>
       <fieldset className="group/rating flex justify-center gap-1 sm:gap-2" disabled={pending}>
@@ -75,7 +76,7 @@ function ReviewContent({ onClose, experience }) {
           <label key={value} className="cursor-pointer rounded-xl has-[:disabled]:cursor-wait">
             <input
               type="radio"
-              name="experience-rating"
+              name="experience-rating" required
               checked={rating === value}
               onChange={() => setRating(value)}
               className="peer sr-only"

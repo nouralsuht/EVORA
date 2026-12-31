@@ -1,3 +1,4 @@
+import { RequiredMark } from "../components/field-label";
 import "./auth.css";
 import { useState } from "react";
 import { Link, Redirect, useLocation } from "wouter";
@@ -74,6 +75,7 @@ function AccountForm({ register = false }) {
   async function submit(event) {
     event.preventDefault();
     const { confirmPassword, ...data } = Object.fromEntries(new FormData(event.currentTarget));
+    if (register) data.name = data.name.trim();
     if (register && confirmPassword !== data.password) {
       setError("");
       setMismatch(true);
@@ -172,22 +174,24 @@ function AccountForm({ register = false }) {
         <form onSubmit={submit} className="account-form text-sm font-medium">
           {register && (
             <label className="block">
-              {tr("Name", "الاسم")}
+              {tr("Name", "الاسم")}<RequiredMark />
               <input
                 required
                 className={field}
                 name="name"
+                pattern=".*\S.*"
                 autoComplete="name"
                 maxLength={100}
               />
             </label>
           )}
           <label className="block">
-            {tr("Email address", "البريد الإلكتروني")}
+            {tr("Email address", "البريد الإلكتروني")}<RequiredMark />
             <input
               className={field}
               required
               name="email"
+              maxLength={254}
               type="email"
               dir="ltr"
               autoComplete="email"
@@ -196,10 +200,11 @@ function AccountForm({ register = false }) {
           </label>
           {sent && (
             <label className="block">
-              {tr("Verification code", "رمز التحقق")}
+              {tr("Verification code", "رمز التحقق")}<RequiredMark />
               <input
                 className={field}
                 name="code"
+                maxLength={6}
                 autoComplete="one-time-code"
                 inputMode="numeric"
                 pattern="[0-9]{6}"
@@ -211,7 +216,7 @@ function AccountForm({ register = false }) {
             <label className="block">
               {reset
                 ? tr("New password", "كلمة المرور الجديدة")
-                : tr("Password", "كلمة المرور")}
+                : tr("Password", "كلمة المرور")}<RequiredMark />
               <div className="relative">
                 <input
                   required
@@ -221,6 +226,7 @@ function AccountForm({ register = false }) {
                   className={field + " pe-12"}
                   autoComplete={needsCode ? "new-password" : "current-password"}
                   minLength={needsCode ? 8 : 1}
+                  pattern=".*\S.*"
                   maxLength={72}
                 />
                 <button
@@ -239,7 +245,7 @@ function AccountForm({ register = false }) {
           )}
           {register && (
             <div>
-              <label htmlFor="confirm-password">{tr("Confirm password", "تأكيد كلمة المرور")}</label>
+              <label htmlFor="confirm-password">{tr("Confirm password", "تأكيد كلمة المرور")}<RequiredMark /></label>
               <div className="relative">
                 <input
                   id="confirm-password"
@@ -247,6 +253,7 @@ function AccountForm({ register = false }) {
                   type={confirmVisible ? "text" : "password"}
                   className={field + " pe-12"}
                   autoComplete="new-password"
+                  minLength={8}
                   required
                   maxLength={72}
                   aria-invalid={mismatch}

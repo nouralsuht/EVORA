@@ -84,15 +84,15 @@ function Editor({ item, close, save, pending, error }) {
         </header>
         <fieldset disabled={pending}>
           <label className="wide">
-            Product name
-            <input name="name" required maxLength={200} defaultValue={item?.name} dir="auto" />
+            Product name *
+            <input name="name" required pattern=".*\S.*" maxLength={200} defaultValue={item?.name} dir="auto" />
           </label>
           <label>
-            Brand
-            <input name="brand" required maxLength={150} defaultValue={item?.brand} />
+            Brand *
+            <input name="brand" required pattern=".*\S.*" maxLength={150} defaultValue={item?.brand} />
           </label>
           <label>
-            Price (JOD)
+            Price (JOD) (optional)
             <input
               name="priceJod"
               type="number"
@@ -104,19 +104,19 @@ function Editor({ item, close, save, pending, error }) {
             />
           </label>
           <label>
-            Category
-            <select name="category" defaultValue={item?.category}>
+            Category *
+            <select required name="category" defaultValue={item?.category}>
               {options(categories)}
             </select>
           </label>
           <label>
-            Skin type
-            <select name="skin" defaultValue={item?.skin}>
+            Skin type *
+            <select required name="skin" defaultValue={item?.skin}>
               {options(skins)}
             </select>
           </label>
           <div className="wide">
-            Match concerns
+            Match concerns (optional)
             <div className="cp-tags">
               {Object.entries(tags).map(([value, label]) => (
                 <label key={value}>
@@ -132,10 +132,10 @@ function Editor({ item, close, save, pending, error }) {
             </div>
           </div>
           <label className="wide">
-            Store link
+            Store link (optional)
             <input
               name="sourceUrl"
-              type="url"
+              type="url" maxLength={2048}
               pattern="https://.+"
               placeholder="https://"
               defaultValue={item?.sourceUrl}
@@ -145,7 +145,7 @@ function Editor({ item, close, save, pending, error }) {
             <Photo key={src} src={src} />
             <div>
               <label>
-                Product image · JPG, PNG or WebP up to 2 MB
+                Product image · JPG, PNG or WebP up to 2 MB (optional)
                 <input
                   ref={file}
                   type="file"
@@ -153,16 +153,17 @@ function Editor({ item, close, save, pending, error }) {
                   accept="image/jpeg,image/png,image/webp"
                   onChange={(e) => {
                     const upload = e.target.files?.[0];
+                    e.target.setCustomValidity(upload && (upload.size > 2097152 || !["image/jpeg", "image/png", "image/webp"].includes(upload.type)) ? "Choose a JPG, PNG or WebP up to 2 MB." : "");
                     setPreview(upload ? URL.createObjectURL(upload) : undefined);
                     setRemove(false);
                   }}
                 />
               </label>
               <input
-                type="url"
+                type="url" maxLength={2048}
                 name="imageUrl"
                 aria-label="Image link"
-                placeholder="Or paste an https:// image link"
+                placeholder="Image link (optional, https://)"
                 pattern="https://.+"
                 disabled={!!preview}
                 value={url}
@@ -179,7 +180,7 @@ function Editor({ item, close, save, pending, error }) {
                     setRemove(true);
                     setUrl("");
                     setPreview(undefined);
-                    if (file.current) file.current.value = "";
+                    if (file.current) { file.current.value = ""; file.current.setCustomValidity(""); }
                   }}
                 >
                   Remove image

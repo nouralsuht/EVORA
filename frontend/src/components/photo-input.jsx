@@ -1,3 +1,4 @@
+import { RequiredMark } from "./field-label";
 import { LoadingProgress } from "@/components/loading-progress";
 import { useEffect, useRef, useState } from "react";
 import { Camera, ImageUp, X, Aperture } from "lucide-react";
@@ -121,7 +122,7 @@ export function CameraCapture({ onCapture, onClose, facing = "user" }) {
     </div>
   );
 }
-export function PhotoInput({ value, onChange, label, testId, facing = "user" }) {
+export function PhotoInput({ value, onChange, label, testId, required = false, facing = "user" }) {
   const { tr, lang } = useI18n();
   const [converting, setConverting] = useState(false);
   const [camera, setCamera] = useState(false);
@@ -163,7 +164,7 @@ export function PhotoInput({ value, onChange, label, testId, facing = "user" }) 
         pace={1200}
         delay={200}
       />
-      <p className="mb-2 text-sm font-medium text-primary">{label}</p>
+      <p className="mb-2 text-sm font-medium text-primary">{label}{required && <RequiredMark />}</p>
       {value ? (
         <div className="relative overflow-hidden rounded-2xl border">
           <img
@@ -221,16 +222,16 @@ export function AiConsent({ checked, onChange, withPhoto = true, savesPhoto = fa
   return (
     <label className="flex cursor-pointer items-start gap-3 rounded-2xl border bg-[#f7f2e8]/70 p-4 text-sm leading-relaxed dark:bg-muted">
       <input
-        type="checkbox"
+        type="checkbox" required
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
         data-testid={`checkbox-consent-${testId}`}
         className="mt-1 h-4 w-4 accent-[#242321]"
       />
       <span className="text-muted-foreground">
-        {savesPhoto
+        <RequiredMark /> {savesPhoto
           ? tr(
-              "I agree to send this photo and my answers to the AI provider. LUMERA saves the photo with successful readings in my account. I can delete both from my history. This uses one monthly AI action.",
+              "I agree to send this photo and my answers to the AI provider. EVORA saves the photo with successful readings in my account. I can delete both from my history. This uses one monthly AI action.",
               "أوافق على إرسال الصورة وإجاباتي إلى مزوّد الذكاء الاصطناعي. يحفظ التطبيق الصورة مع التحليل الناجح في حسابي، ويمكنني حذفهما من السجل. يستخدم التحليل محاولة واحدة من رصيدي الشهري.",
             )
           : withPhoto

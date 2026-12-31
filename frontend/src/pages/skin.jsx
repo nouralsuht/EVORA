@@ -1,3 +1,5 @@
+import { RequiredMark } from "../components/field-label";
+import { validBudget } from "../utils/field-validation";
 import { SkinMap } from "@/components/skin-map";
 import { LoadingProgress } from "@/components/loading-progress";
 import { ExperienceReview } from "@/components/experience-review";
@@ -46,7 +48,7 @@ const EMPTY = {
   sensitivity: "",
   currentCare: "",
   lifestyle: "",
-  safety: "none",
+  safety: "",
   language: "en",
   budget: "",
   country: "",
@@ -301,6 +303,7 @@ export default function Skin() {
     ["prescription", tr("Using prescription skincare", "أستخدم علاجًا جلديًا موصوفًا")],
     ["unsure", tr("Unsure / prefer to check", "غير متأكدة")],
   ];
+  const budgetOk = validBudget(p.budget);
   const questions = [
     {
       q: tr("How does your skin feel a few hours after cleansing?", "كيف تشعرين ببشرتك بعد ساعات من غسلها؟"),
@@ -321,11 +324,13 @@ export default function Skin() {
     },
     {
       q: tr("A few optional details, and one safety question.", "بعض التفاصيل الاختيارية وسؤال للسلامة."),
-      valid: true,
+      valid: budgetOk && safetyList.some(([key]) => p.safety === key),
     },
   ];
   const finishProfile = () => {
-    const body = { ...p, language: lang };
+    const invalidStep = questions.findIndex(question => !question.valid);
+    if (invalidStep !== -1) return setStep(invalidStep);
+    const body = { ...p, budget: p.budget.trim(), country: p.country.trim(), language: lang };
     setErr("");
     if (!isSignedIn) {
       if (!storeSkinDraft(body)) {
@@ -435,7 +440,7 @@ export default function Skin() {
                 key={step}
                 className="font-display rise mt-2 text-3xl leading-tight text-primary md:text-4xl"
               >
-                {questions[step].q}
+                {questions[step].q}{step < 5 && <RequiredMark />}
               </h2>
 
               {draft && isSignedIn && step === 5 && !saveProfile.isPending && (
@@ -509,6 +514,7 @@ export default function Skin() {
                 {step === 3 && (
                   <Textarea
                     data-testid="input-current-care"
+                    required minLength={2} aria-label={questions[step].q}
                     maxLength={1000}
                     rows={4}
                     value={p.currentCare}
@@ -523,6 +529,7 @@ export default function Skin() {
                 {step === 4 && (
                   <Textarea
                     data-testid="input-lifestyle"
+                    required minLength={2} aria-label={questions[step].q}
                     maxLength={1000}
                     rows={4}
                     value={p.lifestyle}
@@ -544,6 +551,8 @@ export default function Skin() {
                         )}
                         <Input
                           data-testid="input-budget"
+                          aria-invalid={!budgetOk}
+                          aria-describedby={!budgetOk ? "budget-error" : undefined}
                           inputMode="decimal"
                           maxLength={100}
                           value={p.budget}
@@ -551,6 +560,7 @@ export default function Skin() {
                           placeholder={tr("e.g. 30", "مثال ٣٠")}
                           className="mt-1.5 rounded-xl"
                         />
+                        {!budgetOk && <span id="budget-error" role="alert" className="block text-xs text-destructive">{tr("Enter up to 6 digits and 3 decimal places, e.g. 30.500.", "أدخلي حتى ٦ أرقام و٣ منازل عشرية، مثل ٣٠٫٥٠٠.")}</span>}
                       </label>
                       <label className="text-sm text-primary">
                         {tr("Country (optional)", "الدولة (اختياري)")}
@@ -566,7 +576,7 @@ export default function Skin() {
                     </div>
                     <div>
                       <p className="text-sm font-medium text-primary">
-                        {tr("Does any of this apply to you right now?", "هل ينطبق عليكِ أي مما يلي حاليًا؟")}
+                        {tr("Does any of this apply to you right now?", "هل ينطبق عليكِ أي مما يلي حاليًا؟")}<RequiredMark />
                       </p>
                       <div className="mt-3 flex flex-wrap gap-2">
                         {safetyList.map(([v, l]) => (
@@ -580,7 +590,7 @@ export default function Skin() {
                           </Chip>
                         ))}
                       </div>
-                      {p.safety !== "none" && (
+                      {p.safety && p.safety !== "none" && (
                         <p className="mt-3 flex gap-2 rounded-2xl bg-[#fbf5ec] p-3 text-xs text-muted-foreground dark:bg-muted">
                           <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--champagne)]" />
                           {tr(
@@ -594,6 +604,9 @@ export default function Skin() {
                 )}
               </div>
 
+              {(step === 3 || step === 4) && !questions[step].valid && (
+                <p className="mt-2 text-xs text-muted-foreground">{tr("Enter at least two characters.", "أدخلي حرفين على الأقل.")}</p>
+              )}
               {err && (
                 <div className="mt-6">
                   <ErrorCard message={err} />
@@ -623,7 +636,7 @@ export default function Skin() {
                   <Button
                     className="rounded-full px-6"
                     onClick={finishProfile}
-                    disabled={saveProfile.isPending || (isSignedIn && !!draft && summary.isLoading)}
+                    disabled={!questions[step].valid || saveProfile.isPending || (isSignedIn && !!draft && summary.isLoading)}
                     data-testid="button-save-profile"
                   >
                     {saveProfile.isPending
@@ -692,6 +705,7 @@ export default function Skin() {
                       value={photo}
                       onChange={(value) => { setPhoto(value); setRetake(false); setErr(""); setResult(null); }}
                       label={tr("Your photo", "صورتك")}
+                      required
                       testId="skin-photo"
                     />
                     <AiConsent checked={consent} onChange={setConsent} testId="skin" savesPhoto />

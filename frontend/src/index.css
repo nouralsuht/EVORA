@@ -749,3 +749,6 @@ div:has(> .landing-nav) { background: #fff }
 /* Hide only the page scrollbar, keeping scrollable panels accessible. */
 html { scrollbar-width: none; }
 html::-webkit-scrollbar { display: none; }
+
+.field-required {margin-inline-start:.24em; color:#865611; font:700 1rem/1 system-ui; vertical-align:baseline}
+.dark .field-required {color:#f4cd80}
