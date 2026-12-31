@@ -122,7 +122,7 @@ export function CameraCapture({ onCapture, onClose, facing = "user" }) {
     </div>
   );
 }
-export function PhotoInput({ value, onChange, label, testId, required = false, facing = "user" }) {
+export function PhotoInput({ value, onChange, label, testId, required = false, facing = "user", scan=false }) {
   const { tr, lang } = useI18n();
   const [converting, setConverting] = useState(false);
   const [camera, setCamera] = useState(false);
@@ -170,9 +170,10 @@ export function PhotoInput({ value, onChange, label, testId, required = false, f
           <img
             src={value}
             alt={label}
-            className="max-h-72 w-full object-cover"
+            className={scan?"max-h-96 w-full object-contain":"max-h-72 w-full object-cover"}
             data-testid={`img-${testId}`}
           />
+          {scan&&<span aria-hidden="true" className="portrait-sweep"/>}
           <button
             type="button"
             onClick={() => onChange(null)}

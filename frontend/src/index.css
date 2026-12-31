@@ -667,7 +667,7 @@ div:has(> .landing-nav) { background: #fff }
 .evora-inner:dir(rtl) h1.font-display {letter-spacing:normal}
 .evora-inner .plans-page {padding:0;background:none;border:0;--line:1px solid hsl(var(--border));--serif:var(--app-font-serif)}
 .evora-inner .plans-page .membership-grid article .bg-secondary {background:#eee1c6;color:#292218}
-.evora-inner .site-footer {margin-top:clamp(64px,8vw,120px)}
+.evora-inner .site-footer {margin-top:clamp(40px,5vw,76px)}
 @media(min-width:1024px) and (max-width:1190px) {
   .evora-inner .landing-nav nav a {padding-inline:8px;font-size:13px}
   .evora-inner .landing-nav > div:first-child {gap:6px;padding-inline-start:14px}

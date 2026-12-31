@@ -39,6 +39,10 @@ Route::middleware('web')->prefix('beauty')->group(function () {
     Route::get('/summary', [Beauty::class, 'summary']);
     Route::put('/profile', [Beauty::class, 'profile']);
     Route::get('/analyses', [Beauty::class, 'analyses']);
+    Route::get('/color-analyses', [Beauty::class, 'colorAnalyses']);
+    Route::get('/color-analyses/{id}/photo', [Beauty::class, 'colorPhoto'])->whereNumber('id');
+    Route::post('/color-analyses', [Beauty::class, 'saveColorAnalysis'])->middleware('throttle:30,1');
+    Route::delete('/color-analyses/{id}', [Beauty::class, 'deleteRecord'])->whereNumber('id')->name('beauty.delete.color');
     Route::get('/analyses/{id}/photo', [Beauty::class, 'analysisPhoto'])->whereNumber('id');
     Route::post('/analyses', [Beauty::class, 'analyze']);
     Route::delete('/analyses/{id}', [Beauty::class, 'deleteRecord'])->whereNumber('id')->name('beauty.delete.analysis');

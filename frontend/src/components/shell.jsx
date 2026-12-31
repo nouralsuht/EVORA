@@ -307,10 +307,6 @@ function SiteFooter({ signedIn, home }) {
             {items.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
           </nav>
         ))}
-        <button type="button" aria-label={tr("Back to top", "العودة للأعلى")}
-          onClick={() => window.scrollTo({top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"})}>
-          <ArrowUpRight size={21} className="-rotate-45" aria-hidden="true" />
-        </button>
       </div>
       <div className="footer-legal">
         <span dir="ltr">© {new Date().getFullYear()} EVORA</span>

@@ -1,4 +1,5 @@
 import { RequiredMark } from "../components/field-label";
+import { ColorStudio } from "@/components/color-studio";
 import { validBudget } from "../utils/field-validation";
 import { SkinMap } from "@/components/skin-map";
 import { LoadingProgress } from "@/components/loading-progress";
@@ -230,6 +231,7 @@ function AnalysisView({ a, image }) {
   );
 }
 export default function Skin() {
+  const [colors, setColors] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const { tr, lang } = useI18n();
   const { isSignedIn, user } = useUser();
@@ -410,12 +412,17 @@ export default function Skin() {
         photo={analyze.variables?.data.image}
       />
       <PageHeader
-        title={tr("Let's get to know", "دعينا نتعرف على")}
-        em={tr("your skin.", "بشرتك.")}
+        title={colors ? tr("Discover", "اكتشفي") : tr("Let's get to know", "دعينا نتعرف على")}
+        em={colors ? tr("your colors.", "ألوانك.") : tr("your skin.", "بشرتك.")}
       >
-        <UsageMeter className="min-w-[280px]" />
+        {!colors && <UsageMeter className="min-w-[280px]" />}
       </PageHeader>
+      <div className="flex flex-wrap gap-2 mb-6">
+        <Button variant={colors ? "outline" : "default"} aria-pressed={!colors} onClick={() => setColors(false)}>{tr("Skin analysis", "تحليل البشرة")}</Button>
+        <Button variant={colors ? "default" : "outline"} aria-pressed={colors} onClick={() => setColors(true)}>{tr("Color analysis", "تحليل الألوان")}</Button>
+      </div>
 
+      {colors ? <ColorStudio /> : (
       <div className="grid gap-10 lg:grid-cols-[1.25fr_.75fr]">
         <div>
           {step < 6 ? (
@@ -706,7 +713,7 @@ export default function Skin() {
                       onChange={(value) => { setPhoto(value); setRetake(false); setErr(""); setResult(null); }}
                       label={tr("Your photo", "صورتك")}
                       required
-                      testId="skin-photo"
+                      testId="skin-photo" scan
                     />
                     <AiConsent checked={consent} onChange={setConsent} testId="skin" savesPhoto />
                     {err && <ErrorCard message={err} />}
@@ -879,6 +886,7 @@ export default function Skin() {
           </DialogContent>
         </Dialog>
       </div>
+      )}
       <ExperienceReview open={reviewOpen} onClose={() => setReviewOpen(false)} experience="Skin Analyses" />
     </Container>
   );

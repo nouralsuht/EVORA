@@ -1,7 +1,7 @@
 import path from "path";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 const rawPort = process.env.PORT ?? "5181";
 const port = Number(rawPort);
@@ -9,7 +9,9 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 const basePath = process.env.BASE_PATH || "/";
-const localApiUrl = process.env.LUMERA_LOCAL_API_URL || "http://127.0.0.1:8027";
+const localApiUrl = process.env.LUMERA_LOCAL_API_URL ||
+  loadEnv("development", import.meta.dirname, "VITE_API_ORIGIN").VITE_API_ORIGIN ||
+  "http://127.0.0.1:8027";
 // The local workspaces under /api must be served by Vite, not forwarded to Laravel.
 const proxy = {
   "^/api/(?!api-client-react/|api-zod/)": { target: localApiUrl },

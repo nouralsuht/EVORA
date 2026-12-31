@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BeautyProduct;
+use App\Models\ColorAnalysis;
 use App\Models\BeautyProfile;
 use App\Models\BeautyReminder;
 use App\Models\BeautyRoutine;
@@ -15,6 +16,7 @@ use App\Services\{BeautyAi, BeautyAllowance, BeautyStore, CustomerIdentity, Rout
 use App\Support\{BeautyException, Contract};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Crypt;
 
 class BeautyController extends Controller
 {
@@ -84,6 +86,82 @@ class BeautyController extends Controller
         $p = $this->input($r, 'BeautyProfile');
         $this->upsertProfile($user, $p);
         return response()->json($p);
+    }
+
+    public function colorAnalyses(Request $r)
+    {
+        return response()->json($this->store->list(ColorAnalysis::class, $this->identity->required($r), 100))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function colorPhoto(Request $r, string $id)
+    {
+        $user = $this->identity->required($r);
+        $encrypted = DB::table('color_analysis_photos as photos')
+            ->join('color_analyses as readings', 'readings.id', '=', 'photos.analysis_id')
+            ->where('readings.user_id', $user)->where('readings.id', $id)->value('photos.image');
+        abort_if($encrypted === null, 404);
+        return response()->json(['image' => 'data:image/jpeg;base64,'.base64_encode(Crypt::decryptString($encrypted))])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function saveColorAnalysis(Request $r)
+    {
+        $user = $this->identity->required($r);
+        $input = $r->validate([
+            'date' => 'required|integer|min:1|max:8640000000000000',
+            'hex' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/D'],
+            'light' => 'required|numeric|between:0,101',
+            'chroma' => 'required|numeric|between:0,200',
+            'contrast' => 'required|numeric|between:0,101',
+            'a' => 'required|numeric|between:-150,150',
+            'b' => 'required|numeric|between:-150,150',
+            'regions' => 'required|array|list|size:5',
+            'regions.*' => 'array|list|size:3',
+            'regions.*.*' => 'integer|between:0,255',
+            'shape' => 'sometimes|array:width,height,path',
+            'shape.width' => 'required_with:shape|integer|between:1,1280',
+            'shape.height' => 'required_with:shape|integer|between:1,1280',
+            'shape.path' => ['required_with:shape', 'string', 'max:2048', 'regex:/^M[0-9., QLVH-]+Z$/D'],
+            'style' => 'required|array:season,tone,choices,palette',
+            'style.season' => 'required|in:spring,summer,autumn,winter',
+            'style.tone' => 'required|integer|between:0,2',
+            'style.choices' => 'required|array|list|size:4',
+            'style.choices.*' => 'integer|between:0,2',
+            'style.palette' => 'required|array|list|min:20|max:40',
+            'style.palette.*' => ['string', 'regex:/^(?:#[0-9a-fA-F]{6}|hsl\(\d{1,3} \d{1,3}% \d{1,3}%\))$/D'],
+        ]);
+        foreach (['date','light','chroma','contrast','a','b'] as $field) {
+            $input[$field] = (float) $input[$field];
+        }
+        $input['style']['tone'] = (int) $input['style']['tone'];
+        $input['style']['choices'] = array_map('intval', $input['style']['choices']);
+        if (!in_array(count($input['style']['palette']), [20,40], true)) {
+            throw new BeautyException(422, 'Invalid palette size.');
+        }
+        // Older browser-only records can be imported without a portrait.
+        $image = null;
+        if ($r->has('image')) {
+            $image = $this->ai->image($r->validate(['image' => 'required|string'])['image']);
+            $image = base64_decode(explode(',', $image, 2)[1], true);
+            $size = @getimagesizefromstring($image);
+            // Leave room for the encrypted envelope on local 1 MiB MySQL connections.
+            if (!$size || max($size[0], $size[1]) > 1280 || $size['mime'] !== 'image/jpeg' || strlen($image)>500000) {
+                throw new BeautyException(422, 'Invalid portrait.');
+            }
+        }
+        $input['hasPhoto'] = $image !== null;
+        $row = DB::transaction(function () use ($user, $input, $image) {
+            $saved = $this->store->insert(ColorAnalysis::class, $user, $input);
+            if ($image !== null) {
+                DB::table('color_analysis_photos')->insert([
+                    'analysis_id' => $saved['id'],
+                    'image' => Crypt::encryptString($image),
+                ]);
+            }
+            return $saved;
+        });
+        return response()->json($row, 201);
     }
 
     public function analyses(Request $r)
@@ -252,6 +330,7 @@ class BeautyController extends Controller
         $model = match ($r->route()->getName()) {
             'beauty.delete.product' => BeautyProduct::class,
             'beauty.delete.analysis' => SkinAnalysis::class,
+            'beauty.delete.color' => ColorAnalysis::class,
             'beauty.delete.look' => MakeupLook::class,
         };
         DB::transaction(function () use ($user, $model, $id) {
@@ -265,7 +344,7 @@ class BeautyController extends Controller
     {
         $user = $this->identity->required($r);
         DB::transaction(function () use ($user) {
-            foreach ([BeautyProfile::class, BeautyProduct::class, SkinAnalysis::class, BeautyRoutine::class, BeautyReminder::class, MakeupLook::class, PremiumMembership::class] as $model) {
+            foreach ([BeautyProfile::class, BeautyProduct::class, SkinAnalysis::class, ColorAnalysis::class, BeautyRoutine::class, BeautyReminder::class, MakeupLook::class, PremiumMembership::class] as $model) {
                 $model::query()->where('user_id', $user)->delete();
             }
         });
