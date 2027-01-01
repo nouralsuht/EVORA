@@ -152,7 +152,7 @@ export default function Routine() {
       />
       <PageHeader title={tr("Your", "روتينك")} em={tr("routine", "اليومي")} />
 
-      {!isSignedIn && <SignInPrompt />}
+      {!isSignedIn && <SignInPrompt body={tr("Sign in to build a morning and evening routine with the products on your shelf.","سجّلي الدخول لبناء روتين صباحي ومسائي من المنتجات الموجودة على رفّك.")} />}
       {isSignedIn && (summary.isLoading || routine.isLoading) && (
         <div className="grid gap-6 lg:grid-cols-2">
           <Skel className="h-96" />

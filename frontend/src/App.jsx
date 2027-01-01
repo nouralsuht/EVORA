@@ -1,4 +1,5 @@
 import { CustomerProvider } from "@/customer";
+import "./experience.css";
 import { useRef } from "react";
 import { StudioTransfer } from "@/components/color-makeup";
 import { RequestProgress } from "@/components/loading-progress";

@@ -429,7 +429,7 @@ export default function Skin() {
     );
   };
   return (
-    <Container>
+    <Container className="analysis-page">
       <LoadingProgress
         pending={analyze.isPending}
         success={analyze.isSuccess && !!analyze.data?.usable}
@@ -442,16 +442,20 @@ export default function Skin() {
         title={complete ? tr("Complete","التحليل") : colors ? tr("Discover", "اكتشفي") : tr("Let's get to know", "دعينا نتعرف على")}
         em={complete ? tr("analysis","الشامل") : colors ? tr("your colors.", "ألوانك.") : tr("your skin.", "بشرتك.")}
       >
-        {!colors && <UsageMeter className="min-w-[280px]" />}
+        {!colors && isSignedIn && <UsageMeter className="w-full sm:min-w-[280px]" />}
       </PageHeader>
-      <div className="flex flex-wrap gap-2 mb-6">
+      <div className="analysis-choices" role="group" aria-label={tr("Choose an analysis","اختاري التحليل")}>
         {[
-          ["skin",tr("Skin analysis","تحليل البشرة")],
-          ["color",tr("Color analysis","تحليل الألوان")],
-          ["complete",tr("Complete analysis","التحليل الشامل")],
-        ].map(([id,label])=>(
-          <Button key={id} variant={mode===id?"default":"outline"} aria-pressed={mode===id} disabled={analyze.isPending}
-            onClick={()=>{if(mode!==id){setMode(id);setConsent(false);setErr("");setRetake(false);}}}>{label}</Button>
+          ["skin",tr("Skin analysis","تحليل البشرة"),tr("Skin type & concerns","نوع البشرة ومشاكلها"),"bare"],
+          ["color",tr("Color analysis","تحليل الألوان"),tr("Palette & makeup","الألوان والمكياج"),"rose"],
+          ["complete",tr("Complete analysis","التحليل الشامل"),tr("Both in one report","الاثنان بتقرير واحد"),"scan"]
+        ].map(([id,label,description,scene])=>(
+          <button key={id} type="button" aria-label={label} aria-pressed={mode===id} disabled={analyze.isPending}
+            onClick={()=>{if(mode!==id){setMode(id);setConsent(false);setErr("");setRetake(false);}}}>
+            <img src={import.meta.env.BASE_URL+"images/editorial/"+scene+".jpg"} alt=""/>
+            <span><strong>{label}</strong><small>{description}</small></span>
+            <i aria-hidden="true">{mode===id&&<Check size={14}/>}</i>
+          </button>
         ))}
       </div>
       {complete&&<p className="mb-6 text-sm">{tr("One photo, one AI action. Your skin report, 40 colors and makeup suggestions are saved together with your photo.","صورة واحدة وعملية ذكاء اصطناعي واحدة. يُحفظ تقرير البشرة و٤٠ لونًا واقتراحات المكياج مع صورتك في حسابك.")}</p>}
@@ -460,8 +464,8 @@ export default function Skin() {
       <div className="grid gap-10 lg:grid-cols-[1.25fr_.75fr]">
         <div>
           {step < 6 ? (
-            <section className="rounded-[1.8rem] border border-primary/25 bg-card p-6 md:p-10 [&_textarea]:border-primary/60 [&_input]:border-primary/60">
-              <div className="flex items-center gap-2" aria-hidden>
+            <section className="analysis-question rounded-[1.8rem] border border-primary/25 bg-card p-6 md:p-10 [&_textarea]:border-primary/60 [&_input]:border-primary/60">
+              <div className="flex items-center gap-2" role="progressbar" aria-valuemin={1} aria-valuemax={questions.length} aria-valuenow={step+1} aria-label={tr("Profile progress","تقدّم الملف")}>
                 {questions.map((_, i) => (
                   <span
                     key={i}
@@ -472,10 +476,9 @@ export default function Skin() {
                   />
                 ))}
               </div>
-              <p className="mt-6 text-xs font-semibold tracking-[.2em] text-[var(--rose)]">
-                {step < 5
-                  ? `${tr("QUESTION", "السؤال")} ${step + 1} / 5`
-                  : tr("ALMOST DONE", "على وشك الانتهاء")}
+              <p className="mt-6 text-xs font-semibold tracking-[.2em] text-[var(--rose)]" aria-live="polite">
+                {tr(`Step ${step+1} of ${questions.length}`,`الخطوة ${step+1} من ${questions.length}`)}
+                {" · "}{[tr("Skin feel","ملمس البشرة"),tr("Concerns","اهتماماتك"),tr("Sensitivity","الحساسية"),tr("Current care","العناية الحالية"),tr("Lifestyle","أسلوب الحياة"),tr("Final details","التفاصيل الأخيرة")][step]}
               </p>
               <h2
                 key={step}
@@ -654,10 +657,10 @@ export default function Skin() {
                 </div>
               )}
 
-              <div className="mt-10 flex items-center justify-between">
+              <div className="mt-8 flex items-center justify-between">
                 <Button
                   variant="ghost"
-                  className="rounded-full disabled:opacity-75"
+                  className={cn("rounded-full",step===0&&"invisible")}
                   disabled={step === 0}
                   onClick={() => setStep((s) => s - 1)}
                   data-testid="button-prev"
@@ -795,16 +798,15 @@ export default function Skin() {
           )}
         </div>
 
-        <aside>
-          <p className="eyebrow">{tr("Reading history", "سجل القراءات")}</p>
+        <aside className="analysis-history">
+          {isSignedIn&&<p className="eyebrow">{tr("Reading history", "سجل القراءات")}</p>}
           <div className="mt-4 space-y-3">
             {!isSignedIn && (
-              <p className="text-sm text-muted-foreground">
-                {tr(
-                  "Your past readings appear here once you sign in.",
-                  "تظهر قراءاتك السابقة هنا بعد تسجيل الدخول.",
-                )}
-              </p>
+              <div className="history-invite">
+                <h3 className="font-display">{tr("Your saved reports","تقاريرك المحفوظة")}</h3>
+                <p>{tr("Sign in to revisit your photos and results on any device.","سجّلي الدخول للرجوع لصورك ونتائجك من أي جهاز.")}</p>
+                <Link href="/sign-in">{tr("Sign in","تسجيل الدخول")} <ArrowRight size={16} className="rtl:-scale-x-100"/></Link>
+              </div>
             )}
             {isSignedIn && history.isLoading && [0, 1].map((i) => <Skel key={i} className="h-24" />)}
             {isSignedIn && history.error && (

@@ -17,7 +17,6 @@ import {
   Eraser,
   Trash2,
   Lock,
-  ScanFace,
   Aperture,
   RotateCcw,
 } from "lucide-react";
@@ -481,12 +480,15 @@ export default function Studio() {
           >
             <video ref={videoRef} playsInline muted className="hidden" />
             {mode === "none" ? (
-              <div className="aura flex aspect-[4/5] flex-col items-center justify-center gap-6 bg-[#f7f2e8] p-8 text-center sm:aspect-[4/3] dark:bg-card">
-                <ScanFace className="h-10 w-10 text-[var(--orchid)]" />
+              <div className="studio-welcome">
+                <img src={import.meta.env.BASE_URL+"images/editorial/makeup.jpg"} alt=""/>
                 <div>
-                  <h2 className="font-display text-3xl text-primary">
-                    {tr("Face the camera in good light", "واجهي الكاميرا بإضاءة جيدة")}
+                  <h2 className="font-display">
+                    {tr("Try a look","جرّبي إطلالة")}
                   </h2>
+                  <p>
+                    {tr("Face the camera in good light", "واجهي الكاميرا بإضاءة جيدة")}
+                  </p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-3">
                   <Button

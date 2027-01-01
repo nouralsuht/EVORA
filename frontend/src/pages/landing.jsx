@@ -203,7 +203,7 @@ export default function Landing() {
             <em><HeadlineLine text={tr("your signature.", "بصمتكِ الخاصة.")} delay={.2} /></em>
           </h1>
           <p className="landing-summary">
-            {tr("Explore your skin and try makeup shades on your own photo or live camera.", "اكتشفي تفاصيل بشرتك وجرّبي درجات المكياج على صورتك أو مباشرة بالكاميرا.")}
+            {tr("Explore your skin, discover your colors and try makeup on your photo or live camera.", "اكتشفي بشرتك وألوانك وجرّبي المكياج على صورتك أو مباشرة بالكاميرا.")}
           </p>
           <div className="landing-actions">
             <Link href="/skin" data-testid="link-hero-skin" className="skin-cta">

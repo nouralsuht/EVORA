@@ -1,7 +1,7 @@
 import { Logo } from "@/components/brand";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useIsFetching, useIsMutating, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import "./loading-progress.css";
 export function LoadingProgress({
   pending,
@@ -141,11 +141,10 @@ export function LoadingProgress({
 const special = new Set(["analyzeSkin", "readProductLabel", "generateBeautyRoutine"]);
 export function RequestProgress({ ar = false }) {
   const client = useQueryClient();
-  const fetching = useIsFetching({ predicate: (q) => q.state.data === undefined });
   const saving = useIsMutating({ predicate: (m) => !special.has(String(m.options.mutationKey?.[0])) });
   const ai = useIsMutating({ predicate: (m) => special.has(String(m.options.mutationKey?.[0])) });
   const failed = useRef(false);
-  const pending = !!(fetching || saving);
+  const pending = saving > 0;
   useEffect(() => {
     if (!pending) return;
     failed.current = false;

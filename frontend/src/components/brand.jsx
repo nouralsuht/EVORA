@@ -1,5 +1,5 @@
 import { useTheme } from "next-themes";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useUser } from "@/customer";
 import { LockKeyhole, Sparkle } from "lucide-react";
 import { useGetBeautySummary } from "@workspace/api-client-react";
@@ -35,18 +35,21 @@ export function PageHeader({ eyebrow, title, em, children }) {
 }
 export function SignInPrompt({ title, body, compact }) {
   const { tr } = useI18n();
+  const [page] = useLocation();
+  const scene = !compact && ({"/dashboard":"natural","/routine":"morning","/products":"shelf","/settings":"evening"})[page];
   return (
     <div
       data-testid="prompt-sign-in"
       className={cn(
         "relative overflow-hidden rounded-[1.6rem] border border-[#ebd6aa] dark:border-border bg-gradient-to-br from-[#f7f2e8] to-[#fcfaf8] dark:from-card dark:to-card",
         compact ? "p-5" : "p-8 md:p-10",
+        scene && "account-invite",
       )}
     >
-      <Sparkle className="twinkle absolute end-6 top-6 h-5 w-5 text-[var(--champagne)]" />
+      {scene ? <img src={import.meta.env.BASE_URL+"images/editorial/"+scene+".jpg"} alt="" /> : <Sparkle className="twinkle absolute end-6 top-6 h-5 w-5 text-[var(--champagne)]" />}
       <LockKeyhole className="h-5 w-5 text-[var(--rose)]" />
       <h3 className="font-display mt-3 text-2xl text-primary">
-        {title ?? tr("This part is kept just for you", "هذا الجزء مخصص لكِ وحدكِ")}
+        {title ?? (page==="/products" ? tr("Build your shelf","رتّبي رفّك") : page==="/routine" ? tr("Your daily plan","خطتك اليومية") : tr("Your personal space","مساحتك الخاصة"))}
       </h3>
       <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
         {body ??
