@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { useI18n } from "@/utils/i18n";
 import { PhotoInput } from "./photo-input";
+import { MakeupMatch } from "./color-makeup";
 import { Button } from "./ui/button";
 import { loadImage, sourceToJpeg } from "@/utils/image";
 import { fabricShape, readPortrait } from "@/utils/color-analysis";
@@ -260,6 +261,7 @@ function Draping({ src, reading, reset, save, saved, account, busy }) {
                 "تقدير من الصورة يتأثر بالإضاءة. اضغطي على أي لون لتجربته.",
               )}
             </p>
+            <MakeupMatch reading={reading} image={src} />
             <p className="mt-5 font-medium">{tr("Trending now · 10 shades", "ألوان رائجة · ١٠ درجات")}</p>
             <div className="grid grid-cols-5 md:grid-cols-10 gap-2 my-3">
               {palette.map((color, i) => (
@@ -456,6 +458,7 @@ function SavedPreview({ image, item, photo, storageKey, children }) {
       <div className="min-w-0">
         <h3 className="font-display text-3xl mb-2">{report.title}</h3>
         <p>{report.summary}</p>
+        <MakeupMatch reading={item} image={image} />
         {photo.isLoading || legacy.isLoading ? (
           <p role="status">{tr("Preparing preview…", "جارٍ تجهيز المعاينة…")}</p>
         ) : photo.isError || legacy.isError ? (

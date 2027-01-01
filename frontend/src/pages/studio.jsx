@@ -1,7 +1,9 @@
 import { RequiredMark } from "../components/field-label";
 import { LoadingProgress } from "@/components/loading-progress";
 import { ExperienceReview } from "@/components/experience-review";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { StudioShades, StudioTransfer } from "@/components/color-makeup";
+import { recommendedLook } from "@/utils/color-makeup";
 import { useUser } from "@/customer";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -80,6 +82,8 @@ const SHADES = {
   ],
 };
 export default function Studio() {
+  const transfer=useContext(StudioTransfer);
+  const [match,setMatch]=useState(()=>transfer.current);
   const [reviewOpen, setReviewOpen] = useState(false);
   const { tr, lang } = useI18n();
   const { isSignedIn, user } = useUser();
@@ -94,8 +98,9 @@ export default function Studio() {
     const q = new URLSearchParams(window.location.search).get("look");
     return q && PRESETS[q] ? q : "natural";
   })();
-  const [preset, setPreset] = useState(initialPreset);
+  const [preset, setPreset] = useState(match?null:initialPreset);
   const [look, setLook] = useState(() => {
+    if(match)return normalizeLook(recommendedLook(match.shades));
     const [l, b, e] = PRESETS[initialPreset];
     return normalizeLook({
       lipColor: l,
@@ -125,6 +130,11 @@ export default function Studio() {
   const fileRef = useRef(null);
   const preview = useStudioPreview(look, brushes, compare, split);
   const { mode, status, img, mesh, liveFaces, canvasRef, videoRef } = preview;
+  // Consume the portrait in memory only, never in the URL or browser storage.
+  useEffect(()=>{
+    transfer.current=null;
+    if(match)void preview.openPhoto(match.image);
+  },[match,transfer]);
   const [canPin, setCanPin] = useState(false);
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -207,6 +217,7 @@ export default function Studio() {
     });
   };
   const openPhoto = (src, savedBrushes = {}) => {
+    setMatch(null);
     resetUndo();
     setPainting(null);
     setBrushes(savedBrushes);
@@ -225,6 +236,7 @@ export default function Studio() {
     void openPhoto(url).finally(() => setTimeout(() => URL.revokeObjectURL(url), 2000));
   };
   const startLive = () => {
+    setMatch(null);
     resetUndo();
     setPainting(null);
     setBrushes({});
@@ -235,6 +247,7 @@ export default function Studio() {
     if (photo) void openPhoto(photo);
   };
   const clear = () => {
+    setMatch(null);
     resetUndo();
     setPainting(null);
     setBrushes({});
@@ -727,6 +740,7 @@ export default function Studio() {
         </div>
 
         <aside className="space-y-5">
+          {match&&<StudioShades shades={match.shades} look={look} patch={patch}/>}
           <section>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="eyebrow">{tr("Preset looks", "إطلالات جاهزة")}</p>

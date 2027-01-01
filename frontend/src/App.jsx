@@ -1,4 +1,6 @@
 import { CustomerProvider } from "@/customer";
+import { useRef } from "react";
+import { StudioTransfer } from "@/components/color-makeup";
 import { RequestProgress } from "@/components/loading-progress";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
@@ -29,8 +31,10 @@ function RoutedErrorBoundary({ children }) {
   return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>;
 }
 function Routes() {
+  const transfer=useRef(null);
   return (
     <Shell>
+      <StudioTransfer.Provider value={transfer}>
       <RoutedErrorBoundary>
         <Switch>
           <Route path="/" component={Landing} />
@@ -47,6 +51,7 @@ function Routes() {
           <Route component={NotFound} />
         </Switch>
       </RoutedErrorBoundary>
+      </StudioTransfer.Provider>
     </Shell>
   );
 }
