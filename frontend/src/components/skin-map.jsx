@@ -48,8 +48,8 @@ export function SkinMap({ image, mapped, selected, colors }) {
   const current = mapped.find(m => m.index === selected);
   const areas = mappedAreas(current, mesh);
   return <>
-    <div className="relative mx-auto w-fit max-w-full overflow-hidden rounded-2xl bg-black" dir="ltr">
-      <img ref={img} src={image} alt={tr("Your skin analysis photo", "صورة تحليل بشرتك")} className="block h-auto max-h-[54dvh] w-auto max-w-full" />
+    <div className="relative w-full overflow-hidden rounded-2xl" dir="ltr">
+      <img ref={img} src={image} alt={tr("Your skin analysis photo", "صورة تحليل بشرتك")} className="block h-auto w-full" />
       {current && (
         <svg aria-hidden="true" viewBox="0 0 1000 1000" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
           {grid && mesh && <Mesh points={mesh} />}

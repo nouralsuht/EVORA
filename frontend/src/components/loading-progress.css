@@ -20,6 +20,8 @@
 .lp-value span { display:block; color:#b38434; font-size:24px; margin-bottom:6px }
 .lp-scan { overflow:hidden; border-radius:26px; background:#282520 }
 .lp-scan img { object-fit:contain }
+.lp-scan.lp-full-frame { width:fit-content; aspect-ratio:auto }
+.lp-scan.lp-full-frame img { position:static; width:auto; height:auto; max-height:44dvh; max-width:min(68vw,246px) }
 .lp-scan .lp-value { position:absolute; bottom:12px; padding:6px 16px; border-radius:40px; background:#231b10db; color:white; font-size:20px }
 .lp-beam { position:absolute; inset:0; animation:lp-rise 3.6s ease-in-out infinite;
   background:linear-gradient(#efba518c,transparent 22%),radial-gradient(#ffffff77 .75px,transparent 1px) 0 0/10px 10px }

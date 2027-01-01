@@ -410,6 +410,7 @@ export default function Skin() {
         ar={lang === "ar"}
         label={tr("Analyzing your skin…", "جارٍ تحليل بشرتك…")}
         photo={analyze.variables?.data.image}
+        fullFrame
       />
       <PageHeader
         title={colors ? tr("Discover", "اكتشفي") : tr("Let's get to know", "دعينا نتعرف على")}
@@ -713,7 +714,7 @@ export default function Skin() {
                       onChange={(value) => { setPhoto(value); setRetake(false); setErr(""); setResult(null); }}
                       label={tr("Your photo", "صورتك")}
                       required
-                      testId="skin-photo" scan
+                      testId="skin-photo" scan fullFrame
                     />
                     <AiConsent checked={consent} onChange={setConsent} testId="skin" savesPhoto />
                     {err && <ErrorCard message={err} />}

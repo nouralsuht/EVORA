@@ -9,6 +9,7 @@ export function LoadingProgress({
   label,
   ar = false,
   photo,
+  fullFrame = false,
   back,
   compact,
   delay = 0,
@@ -62,7 +63,7 @@ export function LoadingProgress({
         </div>
       )}
       <div
-        className={photo ? "lp-scan" : "lp-ring"}
+        className={photo ? (fullFrame ? "lp-scan lp-full-frame" : "lp-scan") : "lp-ring"}
         role="progressbar"
         aria-label={title}
         aria-valuenow={value}

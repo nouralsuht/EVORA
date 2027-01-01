@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/utils/i18n";
 import { fileToJpeg, sourceToJpeg } from "@/utils/image";
 /** Camera capture that only asks permission on explicit click and always stops tracks. */
-export function CameraCapture({ onCapture, onClose, facing = "user" }) {
+export function CameraCapture({ onCapture, onClose, facing = "user", fullFrame = false }) {
   const { tr, lang } = useI18n();
   const videoRef = useRef(null);
   const streamRef = useRef(null);
@@ -54,7 +54,7 @@ export function CameraCapture({ onCapture, onClose, facing = "user" }) {
   };
   return (
     <div className="rounded-2xl border bg-[var(--aubergine)] p-3 text-[#fcfaf8]">
-      <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-black/40">
+      <div className={`relative overflow-hidden rounded-xl bg-black/40 ${fullFrame && state === "live" ? "" : "aspect-[4/3]"}`}>
         <LoadingProgress
           compact
           pending={state === "starting"}
@@ -68,7 +68,7 @@ export function CameraCapture({ onCapture, onClose, facing = "user" }) {
           ref={videoRef}
           playsInline
           muted
-          className={`h-full w-full object-cover ${facing === "user" ? "-scale-x-100" : ""} ${state === "live" ? "" : "hidden"}`}
+          className={`w-full ${fullFrame ? "h-auto" : "h-full object-cover"} ${facing === "user" ? "-scale-x-100" : ""} ${state === "live" ? "block" : "hidden"}`}
         />
         {state !== "live" && (
           <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-[#ebd6aa]">
@@ -122,7 +122,7 @@ export function CameraCapture({ onCapture, onClose, facing = "user" }) {
     </div>
   );
 }
-export function PhotoInput({ value, onChange, label, testId, required = false, facing = "user", scan=false }) {
+export function PhotoInput({ value, onChange, label, testId, required = false, facing = "user", scan=false, fullFrame=false }) {
   const { tr, lang } = useI18n();
   const [converting, setConverting] = useState(false);
   const [camera, setCamera] = useState(false);
@@ -145,6 +145,7 @@ export function PhotoInput({ value, onChange, label, testId, required = false, f
   if (camera)
     return (
       <CameraCapture
+        fullFrame={fullFrame}
         facing={facing}
         onClose={() => setCamera(false)}
         onCapture={(u) => {
@@ -170,7 +171,7 @@ export function PhotoInput({ value, onChange, label, testId, required = false, f
           <img
             src={value}
             alt={label}
-            className={scan?"max-h-96 w-full object-contain":"max-h-72 w-full object-cover"}
+            className={fullFrame ? "block h-auto w-full" : scan ? "max-h-96 w-full object-contain" : "max-h-72 w-full object-cover"}
             data-testid={`img-${testId}`}
           />
           {scan&&<span aria-hidden="true" className="portrait-sweep"/>}
