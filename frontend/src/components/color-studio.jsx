@@ -384,6 +384,50 @@ function Draping({ src, reading, reset, save, saved, account, busy }) {
   );
 }
 
+export async function measureColors(src) {
+  const [img, { detectImage }] = await Promise.all([loadImage(src), import("@/utils/face")]);
+  const face = await detectImage(img);
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  const ctx = c.getContext("2d");
+  ctx.drawImage(img, 0, 0);
+  return readPortrait(ctx.getImageData(0, 0, c.width, c.height), face);
+}
+export function colorRecord(reading) {
+  const { style, regions, light, chroma, a, b, hex, contrast } = reading;
+  return {
+    date: Date.now(),
+    style,
+    regions,
+    light,
+    chroma,
+    a,
+    b,
+    hex,
+    contrast,
+    shape: { width: reading.width, height: reading.height, path: reading.path },
+  };
+}
+export function colorError(error, tr) {
+  return tr(...(errors[error.code] || errors[error.message] || errors.failed));
+}
+export function CompleteColors({ item, image }) {
+  const { tr } = useI18n();
+  const report = reportFor(item, tr);
+  return (
+    <section className="mt-7 border-t pt-6 complete-colors">
+      <h2 className="eyebrow">{tr("Color analysis & makeup", "تحليل الألوان والمكياج")}</h2>
+      <SavedPreview item={item} image={image} photo={{}} storageKey="complete">
+        <p className="text-xs w-full">{report.note}</p>
+        <Button variant="outline" onClick={() => downloadPalette(item.style.palette, report)}>
+          <Download size={16} />
+          {tr("Download color palette", "تنزيل لوحة الألوان")}
+        </Button>
+      </SavedPreview>
+    </section>
+  );
+}
 export function ColorStudio() {
   const { user, isSignedIn } = useUser();
   const storageKey = "evora.color.v1." + (isSignedIn ? user?.id : "guest");
@@ -583,16 +627,7 @@ function ColorSession({ storageKey, account }) {
     let cancelled = false;
     async function measure() {
       const started = performance.now();
-      const [img, { detectImage }] = await Promise.all([loadImage(src), import("@/utils/face")]);
-      if (cancelled) return;
-      const face = await detectImage(img);
-      if (cancelled) return;
-      const c = document.createElement("canvas");
-      c.width = img.naturalWidth;
-      c.height = img.naturalHeight;
-      const ctx = c.getContext("2d");
-      ctx.drawImage(img, 0, 0);
-      const result = readPortrait(ctx.getImageData(0, 0, c.width, c.height), face);
+      const result = await measureColors(src);
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
         await new Promise((resolve) => setTimeout(resolve, Math.max(0, 1550 - performance.now() + started)));
       if (!cancelled) setReading(result);
@@ -627,20 +662,7 @@ function ColorSession({ storageKey, account }) {
               JSON.stringify(item.regions) === JSON.stringify(reading.regions),
           )}
           save={() => {
-            const { style, regions, light, chroma, a, b, hex, contrast } = reading;
-            update({
-              date: Date.now(),
-              style,
-              regions,
-              light,
-              chroma,
-              a,
-              b,
-              hex,
-              contrast,
-              shape: { width: reading.width, height: reading.height, path: reading.path },
-              image: src,
-            });
+            update({ ...colorRecord(reading), image: src });
           }}
         />
       ) : (

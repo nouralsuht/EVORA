@@ -56,6 +56,8 @@ class BeautyController extends Controller
     private function input(Request $r, string $schema): array
     {
         $payload = $r->json()->all();
+        // Color measurements are validated separately and never sent to the skin AI.
+        if ($schema === 'SkinPhotoInput') unset($payload['colorAnalysis']);
         $profileDefaults = ['budget' => '', 'country' => ''];
         if ($schema === 'BeautyProfile') {
             $payload += $profileDefaults;
@@ -105,10 +107,9 @@ class BeautyController extends Controller
             ->header('Cache-Control', 'private, no-store');
     }
 
-    public function saveColorAnalysis(Request $r)
+    private function validatedColor(array $payload): array
     {
-        $user = $this->identity->required($r);
-        $input = $r->validate([
+        $input = validator($payload, [
             'date' => 'required|integer|min:1|max:8640000000000000',
             'hex' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/D'],
             'light' => 'required|numeric|between:0,101',
@@ -130,7 +131,7 @@ class BeautyController extends Controller
             'style.choices.*' => 'integer|between:0,2',
             'style.palette' => 'required|array|list|min:20|max:40',
             'style.palette.*' => ['string', 'regex:/^(?:#[0-9a-fA-F]{6}|hsl\(\d{1,3} \d{1,3}% \d{1,3}%\))$/D'],
-        ]);
+        ])->validate();
         foreach (['date','light','chroma','contrast','a','b'] as $field) {
             $input[$field] = (float) $input[$field];
         }
@@ -139,6 +140,13 @@ class BeautyController extends Controller
         if (!in_array(count($input['style']['palette']), [20,40], true)) {
             throw new BeautyException(422, 'Invalid palette size.');
         }
+        return $input;
+    }
+
+    public function saveColorAnalysis(Request $r)
+    {
+        $user = $this->identity->required($r);
+        $input = $this->validatedColor($r->json()->all());
         // Older browser-only records can be imported without a portrait.
         $image = null;
         if ($r->has('image')) {
@@ -205,12 +213,18 @@ class BeautyController extends Controller
         $input = $this->input($r, 'SkinPhotoInput');
         $this->consent($input);
         $image = $this->ai->image($input['image']);
-        $result = $this->allowance->run($user, function () use ($user, $input, $image) {
+        $color = null;
+        if ($r->has('colorAnalysis')) {
+            $r->validate(['colorAnalysis' => 'required|array', 'colorAnalysis.shape' => 'required|array']);
+            $color = $this->validatedColor($r->json('colorAnalysis'));
+        }
+        $result = $this->allowance->run($user, function () use ($user, $input, $image, $color) {
             $out = $this->ai->observe($image, $input['profile']);
             if (!$out['usable']) throw new BeautyException(422, $out['summary'], 'RETAKE_PHOTO');
-            return DB::transaction(function () use ($user, $input, $out, $image) {
+            return DB::transaction(function () use ($user, $input, $out, $image, $color) {
                 $this->upsertProfile($user, $input['profile']);
                 $reading = SkinReading::refine([...$out, 'language' => $input['profile']['language']]);
+                if ($color !== null) $reading['colorAnalysis'] = $color;
                 $row = $this->store->insert(SkinAnalysis::class, $user, $reading);
                 SkinAnalysisPhoto::query()->insert(['analysis_id' => $row['id'], 'image' => $image]);
                 return $row;
@@ -274,6 +288,7 @@ class BeautyController extends Controller
         $products = array_values(array_filter($this->store->list(BeautyProduct::class, $user, 50), fn ($p) => $p['confirmed'] === true));
         foreach ($products as $index => $product) unset($products[$index]['thumbnail']);
         $analysis = $this->store->latest(SkinAnalysis::class, $user);
+        unset($analysis['colorAnalysis']);
         $row = $this->allowance->run($user, function () use ($user, $input, $profile, $products, $analysis) {
             $out = $this->ai->routine($profile, $products, $analysis, $input['language']);
             return DB::transaction(function () use ($user, $out, $input) {

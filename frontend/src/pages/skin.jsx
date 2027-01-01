@@ -1,5 +1,5 @@
 import { RequiredMark } from "../components/field-label";
-import { ColorStudio } from "@/components/color-studio";
+import { ColorStudio, CompleteColors, measureColors, colorError, colorRecord } from "@/components/color-studio";
 import { validBudget } from "../utils/field-validation";
 import { SkinMap } from "@/components/skin-map";
 import { LoadingProgress } from "@/components/loading-progress";
@@ -97,6 +97,7 @@ function AnalysisView({ a, image }) {
   const [selected, setSelected] = useState(null);
 
   const photoPanel = useRef(null);
+  const colorsPanel = useRef(null);
   const observations = (a.observations ?? []).filter(item => skinObservation(item.name, tr).icon !== "texture");
   const mapped = observations.flatMap((item, index) =>
     image && ["slight", "noticeable"].includes(item.visibility) && item.regions?.length
@@ -133,11 +134,16 @@ function AnalysisView({ a, image }) {
       className="rise rounded-[1.6rem] border bg-card p-7 md:p-9"
       data-testid={`card-analysis-${a.id}`}
     >
+      {a.colorAnalysis && <h2 className="font-display text-3xl mb-3">{tr("Complete analysis","التحليل الشامل")}</h2>}
       <p className="text-xs text-muted-foreground">{formatDate(a.createdAt, lang)}</p>
       <p className="eyebrow mt-4">{tr("Cosmetic skin type", "نوع البشرة التجميلي")}</p>
       <h3 className="font-display mt-1 text-3xl text-primary">{title || tr("Skin type not specified", "نوع البشرة غير محدد")}</h3>
       {reason && <p className="mt-1 text-sm italic leading-relaxed text-muted-foreground">{reason}</p>}
       <p className="mt-4 text-[1.05rem] leading-relaxed">{a.summary}</p>
+      {a.colorAnalysis && <Button variant="outline" className="mt-4 rounded-full" onClick={()=>{
+        colorsPanel.current?.focus({preventScroll:true});
+        colorsPanel.current?.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+      }}>{tr("Jump to colors & makeup","انتقلي للألوان والمكياج")} <ArrowRight className="rotate-90"/></Button>}
       {image && (
         <section ref={photoPanel} className="mt-5 space-y-3">
           <SkinMap image={image} mapped={mapped} selected={selected} colors={colors} />
@@ -202,6 +208,7 @@ function AnalysisView({ a, image }) {
           </div>
         </section>
       )}
+      {a.colorAnalysis && <div ref={colorsPanel} className="scroll-mt-28" tabIndex={-1}><CompleteColors item={a.colorAnalysis} image={image}/></div>}
       {a.suggestions?.length > 0 && (
         <div className="mt-7">
           <p className="eyebrow">{tr("Gentle suggestions", "اقتراحات لطيفة")}</p>
@@ -231,7 +238,9 @@ function AnalysisView({ a, image }) {
   );
 }
 export default function Skin() {
-  const [colors, setColors] = useState(false);
+  const [mode, setMode] = useState("skin");
+  const colors = mode === "color";
+  const complete = mode === "complete";
   const [reviewOpen, setReviewOpen] = useState(false);
   const { tr, lang } = useI18n();
   const { isSignedIn, user } = useUser();
@@ -248,8 +257,24 @@ export default function Skin() {
   const [p, setP] = useState(() => draft ? normalizeProfile(draft.profile) : EMPTY);
   const [step, setStep] = useState(draft ? (isSignedIn ? 5 : 6) : 0);
   const [photo, setPhoto] = useState(null);
+  const [check,setCheck]=useState(null);
+  useEffect(()=>{
+    if(!complete || !photo) return;
+    let active=true;
+    measureColors(photo).then(reading=>{
+      if(active)setCheck({photo,data:colorRecord(reading)});
+    }).catch(error=>{
+      if(active)setCheck({photo,error});
+    });
+    return ()=>{active=false};
+  },[complete,photo]);
+  const checked=complete && check?.photo===photo ? check : null;
   const [consent, setConsent] = useState(false);
   const [result, setResult] = useState(null);
+  const reportRef=useRef(null);
+  useEffect(()=>{
+    if(result?.colorAnalysis) reportRef.current?.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+  },[result]);
   const [savedAnalysis, setSavedAnalysis] = useState(null);
   const savedPhoto = useQuery({
     queryKey: ["skin-analysis-photo", user?.id, savedAnalysis?.id],
@@ -374,12 +399,12 @@ export default function Skin() {
     "ردّ خدمة التحليل غير مكتمل. راجعي سجلّ القراءات قبل المحاولة مجددًا.",
   );
   const runAnalysis = () => {
-    if (!photo || !consent) return;
+    if (!photo || !consent || (complete && !checked?.data)) return;
     setErr("");
     setRetake(false);
     setResult(null);
     analyze.mutate(
-      { data: { image: photo, consent: true, profile: { ...p, language: lang } } },
+      { data: { image: photo, consent: true, profile: { ...p, language: lang }, ...(complete ? {colorAnalysis:checked.data} : {}) } },
       {
         onSuccess: (a) => {
           if (typeof a?.usable !== "boolean") {
@@ -388,9 +413,10 @@ export default function Skin() {
             return;
           }
           setResult({ ...a, image: photo });
-          if (a.usable) setReviewOpen(true);
+          if (a.usable && !complete) setReviewOpen(true);
           if (!a.usable) setRetake(true);
           setPhoto(null);
+          setCheck(null);
           setConsent(false);
           invalidateBeauty(qc, ["summary", "analyses", "routine"]);
         },
@@ -413,15 +439,22 @@ export default function Skin() {
         fullFrame
       />
       <PageHeader
-        title={colors ? tr("Discover", "اكتشفي") : tr("Let's get to know", "دعينا نتعرف على")}
-        em={colors ? tr("your colors.", "ألوانك.") : tr("your skin.", "بشرتك.")}
+        title={complete ? tr("Complete","التحليل") : colors ? tr("Discover", "اكتشفي") : tr("Let's get to know", "دعينا نتعرف على")}
+        em={complete ? tr("analysis","الشامل") : colors ? tr("your colors.", "ألوانك.") : tr("your skin.", "بشرتك.")}
       >
         {!colors && <UsageMeter className="min-w-[280px]" />}
       </PageHeader>
       <div className="flex flex-wrap gap-2 mb-6">
-        <Button variant={colors ? "outline" : "default"} aria-pressed={!colors} onClick={() => setColors(false)}>{tr("Skin analysis", "تحليل البشرة")}</Button>
-        <Button variant={colors ? "default" : "outline"} aria-pressed={colors} onClick={() => setColors(true)}>{tr("Color analysis", "تحليل الألوان")}</Button>
+        {[
+          ["skin",tr("Skin analysis","تحليل البشرة")],
+          ["color",tr("Color analysis","تحليل الألوان")],
+          ["complete",tr("Complete analysis","التحليل الشامل")],
+        ].map(([id,label])=>(
+          <Button key={id} variant={mode===id?"default":"outline"} aria-pressed={mode===id} disabled={analyze.isPending}
+            onClick={()=>{if(mode!==id){setMode(id);setConsent(false);setErr("");setRetake(false);}}}>{label}</Button>
+        ))}
       </div>
+      {complete&&<p className="mb-6 text-sm">{tr("One photo, one AI action. Your skin report, 40 colors and makeup suggestions are saved together with your photo.","صورة واحدة وعملية ذكاء اصطناعي واحدة. يُحفظ تقرير البشرة و٤٠ لونًا واقتراحات المكياج مع صورتك في حسابك.")}</p>}
 
       {colors ? <ColorStudio /> : (
       <div className="grid gap-10 lg:grid-cols-[1.25fr_.75fr]">
@@ -698,7 +731,7 @@ export default function Skin() {
                 </div>
               ) : (
                 <div className="rounded-[1.8rem] border bg-card p-6 md:p-9">
-                  <p className="eyebrow">{tr("Optional photo reading", "قراءة اختيارية بالصورة")}</p>
+                  <p className="eyebrow">{complete?tr("One photo for the full report","صورة واحدة للتقرير الشامل"):tr("Optional photo reading", "قراءة اختيارية بالصورة")}</p>
                   <h2 className="font-display mt-2 text-3xl text-primary">
                     {tr("A closer, honest look.", "نظرة أقرب وصادقة.")}
                   </h2>
@@ -711,11 +744,14 @@ export default function Skin() {
                   <div className="mt-6 space-y-5">
                     <PhotoInput
                       value={photo}
-                      onChange={(value) => { setPhoto(value); setRetake(false); setErr(""); setResult(null); }}
+                      onChange={(value) => { setCheck(null);setConsent(false);setPhoto(value); setRetake(false); setErr(""); setResult(null); }}
                       label={tr("Your photo", "صورتك")}
                       required
                       testId="skin-photo" scan fullFrame
                     />
+                    {complete&&photo&&(!checked?<p role="status">{tr("Checking lighting and facial details…","جارٍ فحص الإضاءة ووضوح الوجه…")}</p>:checked.error?
+                      <div role="alert"><p>{colorError(checked.error,tr)}</p><Button variant="outline" onClick={()=>{setPhoto(null);setCheck(null);setConsent(false)}}>{tr("Retake photo","إعادة التصوير")}</Button></div>:
+                      <p role="status">{tr("Photo ready for the complete report.","الصورة جاهزة للتحليل الشامل.")}</p>)}
                     <AiConsent checked={consent} onChange={setConsent} testId="skin" savesPhoto />
                     {err && <ErrorCard message={err} />}
                     {retake && (
@@ -729,7 +765,7 @@ export default function Skin() {
                     <Button
                       className="h-12 rounded-full px-7"
                       disabled={
-                        !photo || !consent || analyze.isPending || (summary.data?.aiRemaining ?? 1) <= 0
+                        !photo || !consent || (complete&&!checked?.data) || analyze.isPending || (summary.data?.aiRemaining ?? 1) <= 0
                       }
                       onClick={runAnalysis}
                       data-testid="button-analyze"
@@ -737,7 +773,7 @@ export default function Skin() {
                       <ScanLine />{" "}
                       {analyze.isPending
                         ? tr("Reading your photo…", "جارٍ قراءة صورتك…")
-                        : tr("Read my skin", "اقرئي بشرتي")}
+                        : complete?tr("Create full report","إنشاء التقرير الشامل"):tr("Read my skin", "اقرئي بشرتي")}
                     </Button>
                     {summary.data && summary.data.aiRemaining <= 0 && (
                       <p className="text-sm text-muted-foreground">
@@ -750,7 +786,11 @@ export default function Skin() {
                   </div>
                 </div>
               )}
-              {result && <AnalysisView key={result.id} a={result} image={result.image} />}
+              {result && Boolean(result.colorAnalysis)===complete && <div ref={reportRef} className="scroll-mt-28">
+                {complete&&<p className="mb-3 text-sm" role="status">{tr("Full report and photo saved to your account.","تم حفظ التقرير الشامل والصورة في حسابك.")}</p>}
+                <AnalysisView key={result.id} a={result} image={result.image} />
+                {complete&&<Button variant="ghost" onClick={()=>setReviewOpen(true)}>{tr("Rate your experience","قيّمي تجربتك")}</Button>}
+              </div>}
             </section>
           )}
         </div>
@@ -773,17 +813,17 @@ export default function Skin() {
                 onRetry={() => void history.refetch()}
               />
             )}
-            {isSignedIn && history.data?.length === 0 && (
+            {isSignedIn && history.data?.filter(a=>!complete||a.colorAnalysis).length === 0 && (
               <EmptyState
                 icon={<ScanLine className="h-5 w-5" />}
                 title={tr("No readings yet", "لا قراءات بعد")}
-                body={tr(
+                body={complete?tr("Your complete reports and photos will appear here.","ستظهر تقاريرك الشاملة وصورك هنا."):tr(
                   "Photo readings are optional. Your answers already shape your routine.",
                   "القراءات بالصورة اختيارية. إجاباتك تشكّل روتينك بالفعل.",
                 )}
               />
             )}
-            {history.data?.map((a) => (
+            {history.data?.filter(a=>!complete||a.colorAnalysis).map((a) => (
               <div
                 key={a.id}
                 className="group rounded-2xl border bg-card p-4"
@@ -797,6 +837,7 @@ export default function Skin() {
                     onClick={() => setSavedAnalysis(a)}
                     data-testid={`button-view-analysis-${a.id}`}
                   >
+                    {a.colorAnalysis&&<span className="text-sm font-medium text-primary">{tr("Complete analysis","التحليل الشامل")}</span>}
                     <p className="text-xs text-muted-foreground">{formatDate(a.createdAt, lang)}</p>
                     <p className="font-display text-lg text-primary">
                       {a.usable !== false
@@ -864,9 +905,9 @@ export default function Skin() {
             if (!open) setSavedAnalysis(null);
           }}
         >
-          <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-3xl">
+          <DialogContent className={cn("max-h-[85dvh] overflow-y-auto rounded-3xl",savedAnalysis?.colorAnalysis&&"sm:max-w-4xl")}>
             <DialogHeader>
-              <DialogTitle>{tr("Saved skin analysis", "تحليل البشرة المحفوظ")}</DialogTitle>
+              <DialogTitle>{savedAnalysis?.colorAnalysis?tr("Saved complete analysis","التحليل الشامل المحفوظ"):tr("Saved skin analysis", "تحليل البشرة المحفوظ")}</DialogTitle>
               <DialogDescription>
                 {savedAnalysis && formatDate(savedAnalysis.createdAt, lang)}
               </DialogDescription>

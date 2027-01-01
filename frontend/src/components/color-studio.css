@@ -1,3 +1,17 @@
+.complete-colors {
+  container: report / inline-size;
+}
+@container report (max-width: 650px) {
+  .complete-colors .saved-color.with-portrait {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .complete-colors .saved-face .cloth-photo {
+    max-height: 34svh;
+  }
+  .complete-colors .saved-face {
+    top: 0;
+  }
+}
 .saved-color {
   display: grid;
   gap: clamp(16px, 3vw, 42px);
