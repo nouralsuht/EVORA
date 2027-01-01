@@ -5,7 +5,7 @@ import { Button } from "./ui/button";
 import { makeupShades, products, recommendedLook } from "@/utils/color-makeup";
 
 export const StudioTransfer = createContext(null);
-const names = { lip: ["Lipstick", "روج"], blush: ["Blush", "بلاشر"], eye: ["Eyeshadow", "آيشادو"] };
+const names = { lip: ["Lipstick", "أحمر الشفاه"], blush: ["Blush", "أحمر الخدود"], eye: ["Eyeshadow", "ظلال العيون"] };
 export function MakeupMatch({ reading, image }) {
   const { tr } = useI18n();
   const [, navigate] = useLocation();
@@ -17,7 +17,7 @@ export function MakeupMatch({ reading, image }) {
   }
   return (
     <section className="my-5 rounded-2xl border border-primary/30 bg-card p-4">
-      <h3 className="font-display text-2xl">{tr("Makeup for your colors", "مكياج مناسب لألوانك")}</h3>
+      <h3 className="font-display text-2xl">{tr("Makeup for your colors", "درجات مكياج تناسبك")}</h3>
       <div className="grid grid-cols-3 gap-2 my-3">
         {products.map((key) => {
           const shade = shades[key][0];
@@ -32,7 +32,7 @@ export function MakeupMatch({ reading, image }) {
       </div>
       {image && (
         <Button className="w-full" onClick={tryLook} data-testid="try-color-makeup">
-          {tr("Try on my photo", "جرّبي على صورتي")} ↗
+          {tr("Try on my photo", "تجربة المكياج على صورتي")} ↗
         </Button>
       )}
     </section>
@@ -42,7 +42,7 @@ export function StudioShades({ shades, look, patch }) {
   const { tr } = useI18n();
   return (
     <section className="rounded-2xl border border-primary/30 bg-card p-4" data-testid="studio-matches">
-      <h2 className="font-display text-2xl">{tr("From your color analysis", "من تحليل ألوانك")}</h2>
+      <h2 className="font-display text-2xl">{tr("From your color analysis", "درجات مقترحة بناءً على تحليل ألوانك")}</h2>
       {products.map((key) => (
         <div key={key} className="mt-3">
           <p className="text-sm font-medium">{tr(...names[key])}</p>

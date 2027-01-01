@@ -94,21 +94,21 @@ export default function Routine() {
   const sources = (
     <details className="rounded-2xl border bg-card px-4 py-3 text-sm">
       <summary className="cursor-pointer font-medium text-primary">
-        {tr("How your routine is personalized", "كيف بنخصّص روتينك؟")}
+        {tr("How your routine is personalized", "كيف نختار روتينك؟")}
       </summary>
       <ul className="mt-3 space-y-2 text-muted-foreground">
         <li>
-          <strong className="text-primary">{tr("Skin questionnaire", "أسئلة البشرة")}</strong> · {tr("Your answers guide the routine.", "إجاباتك بتوجّه الروتين.")}
+          <strong className="text-primary">{tr("Skin questionnaire", "أسئلة البشرة")}</strong> · {tr("Your answers guide the routine.", "نختار خطوات العناية بناءً على إجاباتك.")}
         </li>
         <li>
           <strong className="text-primary">{tr("Skin analysis", "تحليل البشرة")}</strong> · {analysis
             ? formatDate(analysis.createdAt, lang)
-            : tr("No saved analysis yet.", "ما في تحليل محفوظ لسه.")}
+            : tr("No saved analysis yet.", "لا يوجد تحليل محفوظ بعد.")}
         </li>
         <li>
-          <strong className="text-primary">{tr("My shelf", "رفّي")}</strong> · {tr(
+          <strong className="text-primary">{tr("My shelf", "منتجاتي")}</strong> · {tr(
             "Confirmed products are considered when available.",
-            "بنراعي المنتجات المؤكّدة لما تكون متوفّرة.",
+            "نعتمد على المنتجات التي أكّدتِ بياناتها، إن وُجدت.",
           )}
         </li>
       </ul>
@@ -119,7 +119,7 @@ export default function Routine() {
       <p className="text-sm text-muted-foreground">
         {tr(
           `Built from your profile, ${summary.data?.productsCount ?? 0} shelf products and your latest reading, if any.`,
-          `يُبنى من ملفك و${summary.data?.productsCount ?? 0} من منتجات رفّك وآخر قراءة إن وُجدت.`,
+          `نستند إلى ملف بشرتك ومنتجاتك (عددها ${summary.data?.productsCount ?? 0}) وآخر تحليل إن وُجد.`,
         )}
       </p>
       <div className="mt-4 space-y-4">
@@ -133,10 +133,10 @@ export default function Routine() {
         >
           {r ? <RefreshCw /> : <Sparkles />}{" "}
           {gen.isPending
-            ? tr("Composing your routine…", "جارٍ تكوين روتينك…")
+            ? tr("Composing your routine…", "جارٍ إعداد روتينك…")
             : r
               ? tr("Regenerate", "إعادة الإنشاء")
-              : tr("Generate my routine", "أنشئي روتيني")}
+              : tr("Generate my routine", "إنشاء روتيني")}
         </Button>
         <UsageMeter />
       </div>
@@ -169,7 +169,7 @@ export default function Routine() {
           title={tr("Start with your skin profile", "ابدئي بملف بشرتك")}
           body={tr(
             "Five short questions are needed before a routine can be made for you.",
-            "نحتاج خمسة أسئلة قصيرة قبل إنشاء روتين لكِ.",
+            "أجيبي عن خمسة أسئلة قصيرة لنقترح روتينًا يناسب بشرتك.",
           )}
           action={
             <Link
@@ -191,7 +191,7 @@ export default function Routine() {
                 title={tr("No routine yet", "لا يوجد روتين بعد")}
                 body={tr(
                   "Add a few products first for a routine that uses what you own, or generate now with category suggestions.",
-                  "أضيفي بعض المنتجات أولًا ليستخدم الروتين ما تملكين، أو أنشئيه الآن مع فئات مقترحة.",
+                  "أضيفي منتجاتك أولًا لنرتّب خطوات استخدامها، أو أنشئي روتينًا الآن مع اقتراحات لأنواع المنتجات.",
                 )}
                 action={
                   <Link
@@ -199,7 +199,7 @@ export default function Routine() {
                     className="inline-flex items-center gap-2 text-sm text-primary underline underline-offset-4"
                   >
                     <Package className="h-4 w-4" />
-                    {tr("Go to my shelf", "اذهبي إلى رفّي")}
+                    {tr("Go to my shelf", "عرض منتجاتي")}
                   </Link>
                 }
               />

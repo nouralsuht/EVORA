@@ -67,10 +67,10 @@ function AccountForm({ register = false }) {
   const subtitle = sent
     ? tr(
         "Enter the six-digit code we sent to your email.",
-        "أدخلي الرمز المكوّن من ٦ أرقام المرسل لبريدك.",
+        "أدخلي رمز التحقّق المكوّن من ٦ أرقام الذي أرسلناه إلى بريدك الإلكتروني.",
       )
     : reset
-      ? tr("Enter your account email", "أدخلي بريد حسابك")
+      ? tr("Enter your account email", "أدخلي البريد الإلكتروني المرتبط بحسابك")
       : null;
   async function submit(event) {
     event.preventDefault();
@@ -106,7 +106,7 @@ function AccountForm({ register = false }) {
                 sent
                   ? "تأكدي من الرمز وكلمة المرور."
                   : register
-                    ? "تأكدي من البريد، قد يكون مسجّلًا بالفعل."
+                    ? "تحقّقي من بريدك الإلكتروني. قد يكون مرتبطًا بحساب آخر."
                     : "تأكدي من البريد الإلكتروني وكلمة المرور.",
               )
             : tr(
@@ -272,7 +272,7 @@ function AccountForm({ register = false }) {
               </div>
               {mismatch && (
                 <p id="password-mismatch" role="alert" className="mt-2 text-destructive">
-                  {tr("Passwords do not match.", "كلمتا المرور غير متطابقتين.")}
+                  {tr("Passwords do not match.", "كلمتا المرور غير متطابقتان.")}
                 </p>
               )}
             </div>

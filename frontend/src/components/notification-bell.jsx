@@ -70,7 +70,7 @@ export function NotificationBell({ userId }) {
         </div>
         {items.length === 0 ? (
           <p className="mt-3 text-sm text-muted-foreground">
-            {tr("No notifications yet.", "ما في إشعارات بعد.")}
+            {tr("No notifications yet.", "لا توجد إشعارات بعد.")}
           </p>
         ) : (
           <ul className="mt-2 max-h-72 divide-y overflow-y-auto">

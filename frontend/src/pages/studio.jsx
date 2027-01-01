@@ -373,7 +373,7 @@ export default function Studio() {
         {active && (
           <p className="text-xs text-muted-foreground">
             {eraseActive
-              ? tr("Drag over the makeup you want to erase.", "اسحبي فوق المكياج اللي بدك تمسحيه.")
+              ? tr("Drag over the makeup you want to erase.", "مرّري الممحاة فوق المكياج الذي تريدين إزالته.")
               : tr(
                   "Choose a shade or Custom, then drag on the photo.",
                   "اختاري لونًا جاهزًا أو مخصصًا واسحبي على الصورة.",
@@ -484,10 +484,10 @@ export default function Studio() {
                 <img src={import.meta.env.BASE_URL+"images/editorial/makeup.jpg"} alt=""/>
                 <div>
                   <h2 className="font-display">
-                    {tr("Try a look","جرّبي إطلالة")}
+                    {tr("Try a look","جرّبي إطلالة جديدة")}
                   </h2>
                   <p>
-                    {tr("Face the camera in good light", "واجهي الكاميرا بإضاءة جيدة")}
+                    {tr("Face the camera in good light", "واجهي الكاميرا في إضاءة جيدة")}
                   </p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-3">
@@ -516,7 +516,7 @@ export default function Studio() {
                     }
                     data-testid="button-studio-sample"
                   >
-                    {tr("Use sample", "استخدام نموذج")}
+                    {tr("Use sample", "تجربة صورة جاهزة")}
                   </Button>
                 </div>
               </div>
@@ -833,18 +833,18 @@ export default function Studio() {
                   { value: "full", label: tr("Full", "كاملة") },
                 ]}
               />
-              {brushControls("foundation", tr("Foundation brush", "فرشاة الفاونديشن"))}
+              {brushControls("foundation", tr("Foundation brush", "فرشاة كريم الأساس"))}
             </ShadeRow>
             <ShadeRow
               look={look}
               onChange={patch}
               enabledKey="concealerEnabled"
               colorKey="concealerColor"
-              label={tr("Concealer", "كونسيلر")}
+              label={tr("Concealer", "خافي العيوب")}
               shades={EXTRA_SHADES.concealer}
               toneGrid
             >
-              {brushControls("concealer", tr("Concealer brush", "فرشاة الكونسيلر"))}
+              {brushControls("concealer", tr("Concealer brush", "فرشاة خافي العيوب"))}
             </ShadeRow>
           </ControlGroup>
           <ControlGroup
@@ -896,10 +896,10 @@ export default function Studio() {
               onChange={patch}
               enabledKey="blushEnabled"
               colorKey="blushColor"
-              label={tr("Blush", "بلشر")}
+              label={tr("Blush", "أحمر الخدود")}
               shades={SHADES.blush}
             >
-              {brushControls("blush", tr("Blush brush", "فرشاة البلشر"))}
+              {brushControls("blush", tr("Blush brush", "فرشاة أحمر الخدود"))}
             </ShadeRow>
             <ShadeRow
               look={look}
@@ -925,7 +925,7 @@ export default function Studio() {
           <ControlGroup
             id="eyes"
             title={tr("Eyes", "العيون")}
-            hint={tr("Shadow, liner and lashes", "ظلال وآيلاينر ورموش")}
+            hint={tr("Shadow, liner and lashes", "ظلال العيون ومحدّد العين والرموش")}
             count={[look.eyeEnabled, look.eyelinerEnabled, look.lashesEnabled].filter(Boolean).length}
           >
             <ShadeRow

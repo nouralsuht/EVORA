@@ -26,7 +26,7 @@ const errors = {
   ],
   blur: [
     "Eye details are unclear. Refocus and try again.",
-    "تفاصيل العينين غير واضحة. تأكدي من تركيز الكاميرا وجرّبي مجددًا.",
+    "تفاصيل العينين غير واضحة. تأكدي من وضوح الصورة وأعيدي المحاولة.",
   ],
   model: [
     "The face model could not load. Check your connection and retry.",
@@ -52,12 +52,12 @@ const errors = {
 };
 const rounds = [
   [
-    ["Temperature", "الدفء"],
+    ["Temperature", "دفء اللون"],
     ["Warm", "دافئ", "#e99a73"],
     ["Cool", "بارد", "#dc8db4"],
   ],
   [
-    ["Depth", "العمق"],
+    ["Depth", "عمق اللون"],
     ["Light", "فاتح", "#bccddd"],
     ["Deep", "داكن", "#284563"],
   ],
@@ -81,7 +81,8 @@ function downloadPalette(colors, report) {
   ctx.fillRect(0, 0, 1000, canvas.height);
   ctx.fillStyle = "#ebcf92";
   ctx.font = "52px Georgia";
-  ctx.fillText(report ? "EVORA   /   " + report.title : "EVORA   /   Personal palette", 54, 90);
+  ctx.textAlign = "left";
+  ctx.fillText("EVORA   /   " + (report?.title || (document.documentElement.lang === "ar" ? "لوحة ألواني" : "Personal palette")), 54, 90);
   if (report) {
     ctx.font = "30px sans-serif";
     ctx.fillStyle = "#fff";
@@ -133,7 +134,7 @@ function reportFor(item, tr) {
   return {
     title: tr(...seasons[season]),
     summary: [
-      tr("Undertone", "الأندرتون") + " · " + tr(...tones[tone]),
+      tr("Undertone", "اللون التحتي للبشرة") + " · " + tr(...tones[tone]),
       tr(...rounds[2][choices[2] + 1].slice(0, 2)),
       tone === 2 ? tr("Gold and silver", "الذهب والفضة") : tr(...rounds[3][tone + 1].slice(0, 2)),
     ].join("   /   "),
@@ -148,7 +149,7 @@ function reportFor(item, tr) {
       a.toFixed(1) +
       " · b* " +
       b.toFixed(1),
-    note: tr("Photo-based estimate. Lighting can affect the result.", "تقدير من الصورة يتأثر بالإضاءة."),
+    note: tr("Photo-based estimate. Lighting can affect the result.", "قد تختلف النتيجة باختلاف الإضاءة."),
   };
 }
 function Fabric({ src, shape: { width, height, path }, color }) {
@@ -222,7 +223,7 @@ function Draping({ src, reading, reset, save, saved, account, busy }) {
         <div className="flex flex-wrap justify-between gap-2 mt-3">
           {!done && (
             <Button variant="outline" onClick={() => setSide(!side)}>
-              {side ? tr("Slider", "المؤشر") : tr("Side by side", "جنبًا إلى جنب")}
+              {side ? tr("Slider", "المقارنة بالسحب") : tr("Side by side", "جنبًا إلى جنب")}
             </Button>
           )}
           <Button variant="ghost" onClick={reset}>
@@ -234,7 +235,7 @@ function Draping({ src, reading, reset, save, saved, account, busy }) {
       <div aria-live="polite" className="self-center">
         <p className="text-sm font-medium text-primary">
           {done ? (
-            tr("Estimated color season", "الموسم الأقرب حسب الصورة")
+            tr("Estimated color season", "موسم الألوان الأقرب إليكِ")
           ) : (
             <>
               {tr("Fabric comparison", "مقارنة الأقمشة")} · <bdi dir="ltr">0{round + 1} / 04</bdi>
@@ -247,7 +248,7 @@ function Draping({ src, reading, reset, save, saved, account, busy }) {
         {done ? (
           <>
             <p className="font-medium mb-2">
-              {tr("Undertone", "الأندرتون")} · {tr(...tones[tone])}
+              {tr("Undertone", "اللون التحتي للبشرة")} · {tr(...tones[tone])}
             </p>
             <p>
               {choices[2] === 0
@@ -258,7 +259,7 @@ function Draping({ src, reading, reset, save, saved, account, busy }) {
             <p className="text-sm mt-2">
               {tr(
                 "An estimate from the photo, sensitive to lighting. Tap a shade to preview.",
-                "تقدير من الصورة يتأثر بالإضاءة. اضغطي على أي لون لتجربته.",
+                "قد تختلف النتيجة باختلاف الإضاءة. اضغطي على أي لون لتجربته.",
               )}
             </p>
             <MakeupMatch reading={reading} image={src} />
@@ -267,11 +268,11 @@ function Draping({ src, reading, reset, save, saved, account, busy }) {
               {palette.map((color, i) => (
                 <div key={color} className="contents">
                   {i === 10 && (
-                    <p className="col-span-full mt-2">{tr("Everyday neutrals", "درجات حيادية يومية")}</p>
+                    <p className="col-span-full mt-2">{tr("Everyday neutrals", "ألوان محايدة لكل يوم")}</p>
                   )}
                   {i === 20 && (
                     <p className="col-span-full mt-2">
-                      {tr("Your seasonal shades & metals", "ألوان موسمك والمعادن")}
+                      {tr("Your seasonal shades & metals", "ألوان موسمك ودرجات المعادن")}
                     </p>
                   )}
                   <button
@@ -305,7 +306,7 @@ function Draping({ src, reading, reset, save, saved, account, busy }) {
             <p role="status" className="mt-3 text-sm">
               {account
                 ? saved
-                  ? tr("Analysis and photo saved to your account.", "تم حفظ التحليل والصورة بحسابك.")
+                  ? tr("Analysis and photo saved to your account.", "حُفظ التحليل والصورة في حسابك.")
                   : tr(
                       "Saving adds this photo and analysis to your account on all devices.",
                       "عند الحفظ، تُضاف الصورة والتحليل إلى حسابك للرجوع إليهما من أي جهاز.",
@@ -365,7 +366,7 @@ function Draping({ src, reading, reset, save, saved, account, busy }) {
           <p>
             {tr(
               "We estimate warmth from the balance of yellow and red in five skin samples. Chroma and brow-to-skin contrast guide the season. These styling rules are approximate.",
-              "نقدّر الدفء من توازن الأصفر والأحمر بخمس مناطق من البشرة. ونقترح الموسم حسب شدة اللون والتباين بين الحاجبين والبشرة. هذه قواعد تنسيق تقريبية.",
+              "نقدّر دفء لون بشرتك من توازن الأصفر والأحمر في خمس مناطق من الوجه. ونقترح موسم الألوان حسب تشبّع اللون ومدى التباين بين البشرة والحاجبين. النتيجة تقريبية.",
             )}
           </p>
           <div dir="ltr" className="flex gap-1 items-center">
@@ -617,7 +618,7 @@ function ColorSession({ storageKey, account }) {
       setBusy(false);
     }
   }
-  const { tr } = useI18n();
+  const { tr, lang } = useI18n();
   const [src, setSrc] = useState(null);
   const [reading, setReading] = useState(null);
   const [error, setError] = useState(null);
@@ -681,7 +682,7 @@ function ColorSession({ storageKey, account }) {
             <p>
               {tr(
                 "Face a window in soft daylight. Include your shoulders and skip makeup and filters.",
-                "واجهي النافذة بضوء نهار ناعم. أظهري الكتفين وابتعدي عن المكياج والفلاتر.",
+                "واجهي النافذة في ضوء نهار غير مباشر. احرصي على ظهور وجهك وكتفيك، من دون مكياج أو فلاتر.",
               )}
             </p>
             <p className="mt-4 text-sm">
@@ -726,7 +727,7 @@ function ColorSession({ storageKey, account }) {
         </div>
       )}
       {remote.isLoading && (
-        <p role="status">{tr("Loading saved analyses…", "جارٍ تحميل التحاليل المحفوظة…")}</p>
+        <p role="status">{tr("Loading saved analyses…", "جارٍ تحميل التحليلات المحفوظة…")}</p>
       )}
       {remote.isError && (
         <p role="alert">
@@ -751,7 +752,7 @@ function ColorSession({ storageKey, account }) {
       )}
       {history.length > 0 && (
         <div className="mt-8 border-t pt-6">
-          <h2 className="font-display text-3xl mb-3">{tr("Saved analyses", "التحاليل المحفوظة")}</h2>
+          <h2 className="font-display text-3xl mb-3">{tr("Saved analyses", "التحليلات المحفوظة")}</h2>
           {history.map((item) => {
             const report = reportFor(item, tr);
             return (
@@ -765,7 +766,7 @@ function ColorSession({ storageKey, account }) {
                       className="inline-block align-middle size-6 rounded-full mx-2"
                       style={{ backgroundColor: item.hex }}
                     />
-                    {report.title} · {tr(...tones[item.style.tone])} · {new Date(item.date).toLocaleString()}
+                    {report.title} · {tr(...tones[item.style.tone])} · {new Date(item.date).toLocaleString(lang === "ar" ? "ar-EG" : "en")}
                     {account && !item.id && tr(" · This browser only", " · على هذا المتصفح فقط")}
                   </>
                 }
@@ -773,7 +774,7 @@ function ColorSession({ storageKey, account }) {
                 <p className="text-xs w-full">{report.note}</p>
                 {account && !item.id && (
                   <Button disabled={busy} onClick={() => update(item)}>
-                    {tr("Move to account", "نقل للحساب")}
+                    {tr("Move to account", "نقل إلى حسابي")}
                   </Button>
                 )}
                 <Button onClick={() => downloadPalette(item.style.palette, report)}>

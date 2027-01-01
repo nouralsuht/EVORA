@@ -21,7 +21,7 @@ export function useNav() {
   return [
     { href: "/dashboard", label: tr("Overview", "نظرة عامة") },
     { href: "/skin", label: tr("Skin", "البشرة") },
-    { href: "/products", label: tr("My shelf", "رفّي") },
+    { href: "/products", label: tr("My shelf", "منتجاتي") },
     { href: "/routine", label: tr("Routine", "الروتين") },
     { href: "/studio", label: tr("Studio", "الاستوديو") },
     { href: "/plans", label: tr("Plans", "الخطط") },
@@ -143,7 +143,7 @@ export function Shell({ children }) {
   const nav = guestHome ? [
     { href: "#home", label: tr("Home", "الرئيسية") },
     { href: "#discover", label: tr("Features", "المزايا") },
-    { href: "#how-it-works", label: tr("How It Works", "كيف يعمل") },
+    { href: "#how-it-works", label: tr("How It Works", "كيف يعمل الموقع؟") },
     { href: "#plans", label: tr("Plans", "الخطط") },
   ] : appNav;
   const NavLink = guestHome ? "a" : Link;
@@ -200,7 +200,7 @@ export function Shell({ children }) {
                     data-testid="link-sign-in"
                     className={cn("hidden text-sm font-medium text-primary", guestHome ? "h-10 items-center px-2.5 hover:underline sm:inline-flex" : "px-2 sm:inline")}
                   >
-                    {tr("Log in", "دخول")}
+                    {tr("Log in", "تسجيل الدخول")}
                   </Link>
                   <Link
                     href="/sign-up"
@@ -250,7 +250,7 @@ export function Shell({ children }) {
                   onClick={() => setOpen(false)}
                   className="flex-1 in-[.landing-nav]:border-0 rounded-full border border-primary/20 py-2.5 text-center text-sm text-primary"
                 >
-                  {tr("Log in", "دخول")}
+                  {tr("Log in", "تسجيل الدخول")}
                 </Link>
                 <Link
                   href="/sign-up"
@@ -276,7 +276,7 @@ function SiteFooter({ signedIn, home }) {
     [tr("Explore", "استكشفي"), [
       ["/skin", tr("Skin analysis", "تحليل البشرة")],
       ["/studio", tr("Makeup studio", "استوديو المكياج")],
-      ["/products", tr("My shelf", "رفّي")],
+      ["/products", tr("My shelf", "منتجاتي")],
       ["/routine", tr("My routine", "روتيني")],
     ]],
     [tr("Account", "الحساب"), [
@@ -299,7 +299,7 @@ function SiteFooter({ signedIn, home }) {
           <a href="/" aria-label={tr("EVORA home", "الرئيسية")}>
             <img width="2172" height="724" src={import.meta.env.BASE_URL + "evora-ivory.svg"} alt="EVORA" />
           </a>
-          <p>{tr("Explore your skin, try makeup and build a routine around the products you own.", "تعرّفي على بشرتك، وجرّبي المكياج، وابني روتينك بالمنتجات اللي عندك.")}</p>
+          <p>{tr("Explore your skin, try makeup and build a routine around the products you own.", "تعرّفي على بشرتك، وجرّبي المكياج، وصمّمي روتينك باستخدام منتجاتك.")}</p>
         </div>
         {groups.map(([title, items]) => (
           <nav key={title} aria-label={title}>

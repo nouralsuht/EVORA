@@ -136,7 +136,7 @@ function AnalysisView({ a, image }) {
     >
       {a.colorAnalysis && <h2 className="font-display text-3xl mb-3">{tr("Complete analysis","التحليل الشامل")}</h2>}
       <p className="text-xs text-muted-foreground">{formatDate(a.createdAt, lang)}</p>
-      <p className="eyebrow mt-4">{tr("Cosmetic skin type", "نوع البشرة التجميلي")}</p>
+      <p className="eyebrow mt-4">{tr("Cosmetic skin type", "نوع بشرتك")}</p>
       <h3 className="font-display mt-1 text-3xl text-primary">{title || tr("Skin type not specified", "نوع البشرة غير محدد")}</h3>
       {reason && <p className="mt-1 text-sm italic leading-relaxed text-muted-foreground">{reason}</p>}
       <p className="mt-4 text-[1.05rem] leading-relaxed">{a.summary}</p>
@@ -167,8 +167,8 @@ function AnalysisView({ a, image }) {
       )}
       {observations.length > 0 && (
         <section className="mt-7">
-          <h4 className="text-lg font-semibold text-primary">{tr("What shows in your photo", "شو بيظهر بصورتك؟")}</h4>
-          <p className="mt-1 text-sm text-muted-foreground">{tr("The rings represent three visibility levels (0%, 50%, 100%). They don’t measure severity or accuracy.", "الدائرة بتمثّل ثلاث درجات للظهور (0%، 50%، 100%). النسبة ما بتقيس الشدّة أو دقّة التحليل.")}</p>
+          <h4 className="text-lg font-semibold text-primary">{tr("What shows in your photo", "ما الذي يظهر في صورتك؟")}</h4>
+          <p className="mt-1 text-sm text-muted-foreground">{tr("The rings represent three visibility levels (0%, 50%, 100%). They don’t measure severity or accuracy.", "توضّح الدوائر مدى ظهور كل سمة في الصورة (غير ظاهرة، خفيفة، ملحوظة). النسب لا تقيس شدّة المشكلة أو دقّة التحليل.")}</p>
           <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-3">
             {observations.map((o, i) => {
               const { icon, label } = skinObservation(o.name, tr);
@@ -211,7 +211,7 @@ function AnalysisView({ a, image }) {
       {a.colorAnalysis && <div ref={colorsPanel} className="scroll-mt-28" tabIndex={-1}><CompleteColors item={a.colorAnalysis} image={image}/></div>}
       {a.suggestions?.length > 0 && (
         <div className="mt-7">
-          <p className="eyebrow">{tr("Gentle suggestions", "اقتراحات لطيفة")}</p>
+          <p className="eyebrow">{tr("Gentle suggestions", "نصائح للعناية ببشرتك")}</p>
           <ul className="mt-3 space-y-2">
             {a.suggestions.map((s, i) => (
               <li key={i} className="flex gap-3 text-sm">
@@ -224,12 +224,12 @@ function AnalysisView({ a, image }) {
       )}
       <div className="mt-7 grid gap-3 md:grid-cols-2">
         <p className="rounded-2xl bg-muted p-4 text-xs leading-relaxed text-muted-foreground">
-          <strong className="block text-primary">{tr("Limits of this reading", "حدود هذه القراءة")}</strong>
+          <strong className="block text-primary">{tr("Limits of this reading", "حدود التحليل")}</strong>
           {a.limitations}
         </p>
         <p className="rounded-2xl bg-[#f7f2e8] p-4 text-xs leading-relaxed text-muted-foreground dark:bg-muted">
           <strong className="block text-primary">
-            {tr("When to see a professional", "متى تراجعين مختصًا")}
+            {tr("When to see a professional", "متى تستشيرين مختصًا؟")}
           </strong>
           {a.seekProfessional}
         </p>
@@ -319,12 +319,12 @@ export default function Skin() {
   ];
   const sensList = [
     tr("Rarely reacts", "نادرًا ما تتحسس"),
-    tr("Sometimes stings", "تلسع أحيانًا"),
+    tr("Sometimes stings", "أشعر بوخز أحيانًا"),
     tr("Reacts easily", "تتحسس بسهولة"),
     tr("Not sure", "لست متأكدة"),
   ];
   const safetyList = [
-    ["none", tr("None of these", "لا شيء مما يلي")],
+    ["none", tr("None of these", "لا ينطبق عليّ أيّ منها")],
     ["pregnant", tr("Pregnant", "حامل")],
     ["breastfeeding", tr("Breastfeeding", "مرضعة")],
     ["prescription", tr("Using prescription skincare", "أستخدم علاجًا جلديًا موصوفًا")],
@@ -333,24 +333,24 @@ export default function Skin() {
   const budgetOk = validBudget(p.budget);
   const questions = [
     {
-      q: tr("How does your skin feel a few hours after cleansing?", "كيف تشعرين ببشرتك بعد ساعات من غسلها؟"),
+      q: tr("How does your skin feel a few hours after cleansing?", "كيف تبدو بشرتك بعد بضع ساعات من غسلها؟"),
       valid: !!p.skinFeel,
     },
-    { q: tr("What would you like to focus on?", "على ماذا تودين التركيز؟"), valid: p.concerns.length > 0 },
+    { q: tr("What would you like to focus on?", "ما الذي تودّين التركيز عليه؟"), valid: p.concerns.length > 0 },
     {
       q: tr("How does your skin react to new products?", "كيف تتفاعل بشرتك مع المنتجات الجديدة؟"),
       valid: !!p.sensitivity,
     },
     {
-      q: tr("What does your routine look like today?", "كيف يبدو روتينك اليوم؟"),
+      q: tr("What does your routine look like today?", "كيف تعتنين ببشرتك حاليًا؟"),
       valid: p.currentCare.trim().length > 1,
     },
     {
-      q: tr("Tell us a little about your days.", "أخبرينا قليلًا عن يومك."),
+      q: tr("Tell us a little about your days.", "كيف تقضين يومك عادةً؟"),
       valid: p.lifestyle.trim().length > 1,
     },
     {
-      q: tr("A few optional details, and one safety question.", "بعض التفاصيل الاختيارية وسؤال للسلامة."),
+      q: tr("A few optional details, and one safety question.", "تفاصيل اختيارية وسؤال عن سلامتك"),
       valid: budgetOk && safetyList.some(([key]) => p.safety === key),
     },
   ];
@@ -396,7 +396,7 @@ export default function Skin() {
   }, [draft, isSignedIn, user?.id, summary.data, summary.isFetching, step]);
   const incompleteResponse = tr(
     "The analysis service returned an incomplete response. Check your history before retrying.",
-    "ردّ خدمة التحليل غير مكتمل. راجعي سجلّ القراءات قبل المحاولة مجددًا.",
+    "ردّ خدمة التحليل غير مكتمل. راجعي سجلّ التحليلات قبل المحاولة مجددًا.",
   );
   const runAnalysis = () => {
     if (!photo || !consent || (complete && !checked?.data)) return;
@@ -439,7 +439,7 @@ export default function Skin() {
         fullFrame
       />
       <PageHeader
-        title={complete ? tr("Complete","التحليل") : colors ? tr("Discover", "اكتشفي") : tr("Let's get to know", "دعينا نتعرف على")}
+        title={complete ? tr("Complete","التحليل") : colors ? tr("Discover", "اكتشفي") : tr("Let's get to know", "تعرّفي على")}
         em={complete ? tr("analysis","الشامل") : colors ? tr("your colors.", "ألوانك.") : tr("your skin.", "بشرتك.")}
       >
         {!colors && isSignedIn && <UsageMeter className="w-full sm:min-w-[280px]" />}
@@ -448,7 +448,7 @@ export default function Skin() {
         {[
           ["skin",tr("Skin analysis","تحليل البشرة"),tr("Skin type & concerns","نوع البشرة ومشاكلها"),"bare"],
           ["color",tr("Color analysis","تحليل الألوان"),tr("Palette & makeup","الألوان والمكياج"),"rose"],
-          ["complete",tr("Complete analysis","التحليل الشامل"),tr("Both in one report","الاثنان بتقرير واحد"),"scan"]
+          ["complete",tr("Complete analysis","التحليل الشامل"),tr("Both in one report","البشرة والألوان في تقرير واحد"),"scan"]
         ].map(([id,label,description,scene])=>(
           <button key={id} type="button" aria-label={label} aria-pressed={mode===id} disabled={analyze.isPending}
             onClick={()=>{if(mode!==id){setMode(id);setConsent(false);setErr("");setRetake(false);}}}>
@@ -477,7 +477,7 @@ export default function Skin() {
                 ))}
               </div>
               <p className="mt-6 text-xs font-semibold tracking-[.2em] text-[var(--rose)]" aria-live="polite">
-                {tr(`Step ${step+1} of ${questions.length}`,`الخطوة ${step+1} من ${questions.length}`)}
+                {tr(`Step ${step+1} of ${questions.length}`,`الخطوة ${(step+1).toLocaleString("ar-EG")} من ${questions.length.toLocaleString("ar-EG")}`)}
                 {" · "}{[tr("Skin feel","ملمس البشرة"),tr("Concerns","اهتماماتك"),tr("Sensitivity","الحساسية"),tr("Current care","العناية الحالية"),tr("Lifestyle","أسلوب الحياة"),tr("Final details","التفاصيل الأخيرة")][step]}
               </p>
               <h2
@@ -496,7 +496,7 @@ export default function Skin() {
                 <p className="mt-3 text-sm text-muted-foreground">
                   {tr(
                     "List what you already use, or write No routine yet. Your answers are saved at the end.",
-                    "اكتبي شو بتستخدمي حالياً، أو اكتبي ما عندي روتين. إجاباتك بتنحفظ بآخر خطوة.",
+                    "اذكري المنتجات التي تستخدمينها حاليًا، أو اكتبي «لا أتّبع روتينًا». تُحفظ إجاباتك في الخطوة الأخيرة.",
                   )}
                 </p>
               )}
@@ -547,7 +547,7 @@ export default function Skin() {
                       <Chip
                         key={c}
                         testId={`chip-sens-${i}`}
-                        active={p.sensitivity === c}
+                        active={p.sensitivity === c || (i === 1 && p.sensitivity === "تلسع أحيانًا")}
                         onClick={() => set("sensitivity", c)}
                       >
                         {c}
@@ -686,7 +686,7 @@ export default function Skin() {
                     {saveProfile.isPending
                       ? tr("Saving…", "جارٍ الحفظ…")
                       : isSignedIn
-                        ? tr("Save my profile", "احفظي ملفي")
+                        ? tr("Save my profile", "حفظ الملف")
                         : tr("Continue to sign in", "متابعة لتسجيل الدخول")}
                   </Button>
                 )}
@@ -716,7 +716,7 @@ export default function Skin() {
                       href="/routine"
                       className="inline-flex h-8 items-center rounded-full bg-primary px-4 text-xs font-medium text-primary-foreground"
                     >
-                      {tr("Build my routine", "ابني روتيني")}
+                      {tr("Build my routine", "إنشاء روتيني")}
                     </Link>
                   )}
                 </div>
@@ -734,14 +734,14 @@ export default function Skin() {
                 </div>
               ) : (
                 <div className="rounded-[1.8rem] border bg-card p-6 md:p-9">
-                  <p className="eyebrow">{complete?tr("One photo for the full report","صورة واحدة للتقرير الشامل"):tr("Optional photo reading", "قراءة اختيارية بالصورة")}</p>
+                  <p className="eyebrow">{complete?tr("One photo for the full report","صورة واحدة للتقرير الشامل"):tr("Optional photo reading", "تحليل الصورة (اختياري)")}</p>
                   <h2 className="font-display mt-2 text-3xl text-primary">
-                    {tr("A closer, honest look.", "نظرة أقرب وصادقة.")}
+                    {tr("A closer, honest look.", "أضيفي صورة واضحة لوجهك")}
                   </h2>
                   <p className="mt-2 max-w-lg text-sm text-muted-foreground">
                     {tr(
                       "Bare face, soft daylight, facing the camera. The image is compressed on your device, sent to the configured AI provider for analysis, and saved with successful readings in your history.",
-                      "وجه دون مكياج، ضوء نهاري هادئ، مواجهة الكاميرا. تُضغط الصورة على جهازك وتُرسل إلى مزوّد الذكاء الاصطناعي للتحليل، وتُحفظ مع التحليل الناجح في سجلك.",
+                      "واجهي الكاميرا في ضوء نهار غير مباشر ومن دون مكياج. نضغط الصورة على جهازك ونرسلها إلى مزوّد الذكاء الاصطناعي لتحليلها. عند نجاح التحليل، نحفظ الصورة مع التقرير في حسابك.",
                     )}
                   </p>
                   <div className="mt-6 space-y-5">
@@ -776,11 +776,11 @@ export default function Skin() {
                       <ScanLine />{" "}
                       {analyze.isPending
                         ? tr("Reading your photo…", "جارٍ قراءة صورتك…")
-                        : complete?tr("Create full report","إنشاء التقرير الشامل"):tr("Read my skin", "اقرئي بشرتي")}
+                        : complete?tr("Create full report","إنشاء التقرير الشامل"):tr("Read my skin", "تحليل بشرتي")}
                     </Button>
                     {summary.data && summary.data.aiRemaining <= 0 && (
                       <p className="text-sm text-muted-foreground">
-                        {tr("No AI actions left this month.", "لا توجد إجراءات متبقية هذا الشهر.")}{" "}
+                        {tr("No AI actions left this month.", "نفد رصيد التحليل لهذا الشهر.")}{" "}
                         <Link href="/plans" className="underline">
                           {tr("See plans", "عرض الخطط")}
                         </Link>
@@ -799,7 +799,7 @@ export default function Skin() {
         </div>
 
         <aside className="analysis-history">
-          {isSignedIn&&<p className="eyebrow">{tr("Reading history", "سجل القراءات")}</p>}
+          {isSignedIn&&<p className="eyebrow">{tr("Reading history", "سجل التحليلات")}</p>}
           <div className="mt-4 space-y-3">
             {!isSignedIn && (
               <div className="history-invite">
@@ -818,10 +818,10 @@ export default function Skin() {
             {isSignedIn && history.data?.filter(a=>!complete||a.colorAnalysis).length === 0 && (
               <EmptyState
                 icon={<ScanLine className="h-5 w-5" />}
-                title={tr("No readings yet", "لا قراءات بعد")}
+                title={tr("No readings yet", "لا توجد تحليلات محفوظة بعد")}
                 body={complete?tr("Your complete reports and photos will appear here.","ستظهر تقاريرك الشاملة وصورك هنا."):tr(
                   "Photo readings are optional. Your answers already shape your routine.",
-                  "القراءات بالصورة اختيارية. إجاباتك تشكّل روتينك بالفعل.",
+                  "تحليل الصورة اختياري. تكفي إجاباتك لإنشاء روتين العناية.",
                 )}
               />
             )}
@@ -854,7 +854,7 @@ export default function Skin() {
                         type="button"
                         className="rounded-full p-2 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
                         data-testid={`button-delete-analysis-${a.id}`}
-                        aria-label={tr("Delete reading", "حذف القراءة")}
+                        aria-label={tr("Delete reading", "حذف التحليل")}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -862,12 +862,12 @@ export default function Skin() {
                     <AlertDialogContent className="rounded-3xl">
                       <AlertDialogHeader>
                         <AlertDialogTitle className="font-display text-2xl">
-                          {tr("Delete this reading?", "حذف هذه القراءة؟")}
+                          {tr("Delete this reading?", "هل تريدين حذف هذا التحليل؟")}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                           {tr(
                             "This reading and its saved photo will be removed permanently. Your routine may need regenerating.",
-                            "سيُحذف نص هذه القراءة نهائيًا وقد تحتاجين لإعادة إنشاء الروتين.",
+                            "سيُحذف التقرير وصورته نهائيًا، وقد تحتاجين إلى إنشاء روتينك من جديد.",
                           )}
                         </AlertDialogDescription>
                       </AlertDialogHeader>
@@ -883,7 +883,7 @@ export default function Skin() {
                                 onSuccess: () => {
                                   if (result?.id === a.id) setResult(null);
                                   invalidateBeauty(qc, ["analyses", "summary", "routine"]);
-                                  toast({ title: tr("Reading deleted", "تم حذف القراءة") });
+                                  toast({ title: tr("Reading deleted", "تم حذف التحليل") });
                                 },
                                 onError: (e) =>
                                   toast({ title: apiErrorMessage(e, tr), variant: "destructive" }),

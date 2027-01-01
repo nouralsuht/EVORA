@@ -49,13 +49,13 @@ export function SignInPrompt({ title, body, compact }) {
       {scene ? <img src={import.meta.env.BASE_URL+"images/editorial/"+scene+".jpg"} alt="" /> : <Sparkle className="twinkle absolute end-6 top-6 h-5 w-5 text-[var(--champagne)]" />}
       <LockKeyhole className="h-5 w-5 text-[var(--rose)]" />
       <h3 className="font-display mt-3 text-2xl text-primary">
-        {title ?? (page==="/products" ? tr("Build your shelf","رتّبي رفّك") : page==="/routine" ? tr("Your daily plan","خطتك اليومية") : tr("Your personal space","مساحتك الخاصة"))}
+        {title ?? (page==="/products" ? tr("Build your shelf","نظّمي منتجاتك") : page==="/routine" ? tr("Your daily plan","خطتك اليومية") : tr("Your personal space","مساحتك الخاصة"))}
       </h3>
       <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
         {body ??
           tr(
             "Sign in to save your profile, shelf, routines and looks. You can keep browsing and use the local makeup studio without an account.",
-            "سجّلي الدخول لحفظ ملفك ورفّك وروتينك وإطلالاتك. يمكنكِ مواصلة التصفح واستخدام استوديو المكياج المحلي دون حساب.",
+            "سجّلي الدخول لحفظ ملف بشرتك ومنتجاتك وروتينك وإطلالاتك. يمكنكِ تجربة المكياج دون حساب.",
           )}
       </p>
       <div className="mt-5 flex flex-wrap gap-3">
@@ -88,10 +88,10 @@ export function UsageMeter({ className, showUpgrade = true }) {
     <div data-testid="meter-ai-usage" className={cn("rounded-2xl border bg-card px-4 py-3", className)}>
       <div className="flex items-baseline justify-between gap-4 text-xs">
         <span className="font-medium text-primary">
-          {tr("AI actions this month", "إجراءات الذكاء الاصطناعي هذا الشهر")}
+          {tr("AI actions this month", "رصيد الذكاء الاصطناعي لهذا الشهر")}
         </span>
         <span className="tabular-nums text-muted-foreground" data-testid="text-ai-remaining">
-          {data.aiRemaining} / {data.aiLimit} {tr("left", "متبقية")}
+          {lang === "ar" ? `المتبقي ${data.aiRemaining?.toLocaleString("ar-EG")} من ${data.aiLimit?.toLocaleString("ar-EG")}` : `${data.aiRemaining} / ${data.aiLimit} left`}
         </span>
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
@@ -103,7 +103,7 @@ export function UsageMeter({ className, showUpgrade = true }) {
       {exhausted && showUpgrade && (
         <div role="status" className="mt-3 border-t border-primary/15 pt-3">
           <p className="text-sm font-semibold text-primary">
-            {tr("You’ve used all your free AI actions this month.", "خلصت محاولاتك المجانية لهذا الشهر.")}
+            {tr("You’ve used all your free AI actions this month.", "استخدمتِ كامل رصيدك المجاني لهذا الشهر.")}
           </p>
           <Link
             href="/plans"
@@ -111,12 +111,12 @@ export function UsageMeter({ className, showUpgrade = true }) {
             className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
           >
             <Sparkle aria-hidden="true" className="size-4" />
-            {tr("Upgrade for more AI actions", "اشتركي لمحاولات إضافية")}
+            {tr("Upgrade for more AI actions", "زيادة الرصيد")}
           </Link>
         </div>
       )}
       <p className="mt-1.5 text-[11px] text-muted-foreground">
-        {tr("Resets", "تتجدد في")} {formatDate(data.resetAt, lang)} · {tr("Failed AI attempts are refunded.", "المحاولات الفاشلة لا تُحتسب.")}
+        {tr("Resets", "يتجدّد الرصيد في")} {formatDate(data.resetAt, lang)} · {tr("Failed AI attempts are refunded.", "لا تُحتسب المحاولات غير الناجحة.")}
       </p>
     </div>
   );

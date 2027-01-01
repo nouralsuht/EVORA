@@ -239,11 +239,11 @@ export function AiConsent({ checked, onChange, withPhoto = true, savesPhoto = fa
           : withPhoto
             ? tr(
                 "I agree to send this photo and my answers to the configured AI provider for this one request. EVORA does not save the photo. Results are cosmetic observations, not a medical diagnosis, and uses one of my monthly AI actions.",
-                "أوافق على إرسال هذه الصورة وإجاباتي إلى مزوّد الذكاء الاصطناعي المحدد لهذا الطلب فقط. لا تحفظ EVORA الصورة. النتائج ملاحظات تجميلية وليست تشخيصًا طبيًا، وتستخدم إجراءً واحدًا من إجراءاتي الشهرية.",
+                "أوافق على إرسال هذه الصورة وإجاباتي إلى مزوّد الذكاء الاصطناعي المحدد لهذا الطلب فقط. لا تحفظ EVORA الصورة. النتائج ملاحظات تجميلية وليست تشخيصًا طبيًا، ويُخصم من رصيدي الشهري مقدار محاولة واحدة.",
               )
             : tr(
                 "I agree to send my profile, shelf and latest analysis text to the configured AI provider to generate this routine. This uses one of my monthly AI actions and is not medical advice.",
-                "أوافق على إرسال ملفي ورفّي ونص آخر تحليل إلى مزوّد الذكاء الاصطناعي المحدد لإنشاء هذا الروتين. يستخدم ذلك إجراءً واحدًا من إجراءاتي الشهرية وليس نصيحة طبية.",
+                "أوافق على إرسال بيانات ملفي وقائمة منتجاتي ونص آخر تحليل إلى مزوّد الذكاء الاصطناعي المحدد لإنشاء هذا الروتين. تُحتسب محاولة واحدة من رصيدي الشهري. الروتين المقترح ليس نصيحة طبية.",
               )}
       </span>
     </label>

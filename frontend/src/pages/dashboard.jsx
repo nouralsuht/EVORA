@@ -72,7 +72,7 @@ export default function Dashboard() {
           >
             {data?.profile
               ? tr("Open your routine", "افتحي روتينك")
-              : tr("Set up your skin profile", "جهّزي ملف بشرتك")}
+              : tr("Set up your skin profile", "إنشاء ملف البشرة")}
             <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" />
           </Link>
       </PageHeader>
@@ -106,7 +106,7 @@ export default function Dashboard() {
               {
                 href: "/products",
                 Icon: Package,
-                title: tr("My shelf", "رفّي"),
+                title: tr("My shelf", "منتجاتي"),
                 count: data.productsCount,
                 label: tr("Saved products", "المنتجات المحفوظة"),
               },
@@ -207,7 +207,7 @@ export default function Dashboard() {
 
           <section className="rounded-[1.6rem] border bg-card p-7">
             <div className="flex items-center justify-between">
-              <p className="eyebrow">{tr("Latest skin reading", "آخر قراءة للبشرة")}</p>
+              <p className="eyebrow">{tr("Latest skin reading", "آخر تحليل للبشرة")}</p>
               <Link href="/skin" className="text-sm text-primary underline-offset-4 hover:underline">
                 {tr("View history", "السجل")}
               </Link>
@@ -225,7 +225,7 @@ export default function Dashboard() {
               <p className="mt-3 text-sm text-muted-foreground">
                 {tr(
                   "You haven't added a photo reading. It is optional, your answers alone are enough for a routine.",
-                  "لم تضيفي قراءة بالصورة. إنها اختيارية، وإجاباتك وحدها تكفي للروتين.",
+                  "لم تحلّلي صورة لبشرتك بعد. يمكنكِ إنشاء روتينك اعتمادًا على إجاباتك فقط.",
                 )}
               </p>
             )}

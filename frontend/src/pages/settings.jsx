@@ -303,7 +303,7 @@ export default function Settings() {
                   <label className="flex items-center justify-between gap-4">
                     <span className="flex items-center gap-2 text-sm text-primary">
                       <Droplets className="h-4 w-4 text-[var(--orchid)]" />
-                      {tr("Water reminders between morning and evening", "تذكير بالماء بين الصباح والمساء")}
+                      {tr("Water reminders between morning and evening", "تذكيرات بشرب الماء خلال اليوم")}
                     </span>
                     <Switch
                       checked={r.waterEnabled}
@@ -529,13 +529,13 @@ export default function Settings() {
               <li>
                 {tr(
                   "We store your answers, shelf, reading text, routine, reminder settings and saved look colors.",
-                  "نحفظ إجاباتك ورفّك ونص القراءات والروتين وإعدادات التذكير وألوان الإطلالات.",
+                  "نحفظ في حسابك إجاباتك ومنتجاتك وتقارير التحليل وصورها وروتينك وإعدادات التذكير وألوان الإطلالات المحفوظة.",
                 )}
               </li>
               <li>
                 {tr(
                   "EVORA offers cosmetic guidance, not medical diagnosis.",
-                  "تقدم EVORA إرشادات تجميلية وليست تشخيصًا طبيًا.",
+                  "تقدّم EVORA إرشادات تجميلية فقط، ولا تقدّم تشخيصًا طبيًا.",
                 )}
               </li>
             </ul>
@@ -556,7 +556,7 @@ export default function Settings() {
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                     {tr(
                       "Removes your profile, readings, shelf, routine, reminders and saved looks. Your account stays, and this month's AI usage is not reset.",
-                      "يحذف ملفك وقراءاتك ورفّك وروتينك وتذكيراتك وإطلالاتك. يبقى حسابك، ولا يُعاد ضبط استخدام هذا الشهر.",
+                      "سيُحذف ملف بشرتك وتحليلاتك وصورها ومنتجاتك وروتينك وتذكيراتك وإطلالاتك. سيبقى حسابك ورصيدك المتبقي لهذا الشهر.",
                     )}
                   </p>
                   <AlertDialog onOpenChange={() => setConfirmText("")}>
@@ -628,7 +628,7 @@ export default function Settings() {
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                     {tr(
                       "Deletes your beauty data first, then your sign-in account. You will be signed out.",
-                      "يحذف بيانات الجمال أولًا ثم حساب الدخول، وسيتم تسجيل خروجك.",
+                      "ستُحذف بياناتك وحسابك، ثم يُسجّل خروجك.",
                     )}
                   </p>
                   <AlertDialog onOpenChange={() => setAccountText("")}>

@@ -67,7 +67,7 @@ function ProductForm({ initial, note, onSubmit, pending, submitLabel }) {
     tr("Sunscreen", "واقي شمس"),
     tr("Exfoliant", "مقشر"),
     tr("Mask", "قناع"),
-    tr("Eye care", "عناية العين"),
+    tr("Eye care", "العناية بمحيط العين"),
     tr("Makeup", "مكياج"),
     tr("Other", "أخرى"),
   ];
@@ -338,13 +338,13 @@ export default function Products() {
         back={read.variables?.data.backImage ?? undefined}
       />
       <PageHeader
-        title={tr("Everything you", "كل ما")}
-        em={tr("already own.", "تملكينه بالفعل.")}
+        title={tr("Everything you", "مجموعة")}
+        em={tr("already own.", "منتجاتك.")}
       >
         {isSignedIn && (
           <>
             <Button className="h-11 rounded-full px-5" disabled={outOfActions} onClick={startScan} data-testid="button-scan-label">
-              <ScanText /> {tr("Read a label", "اقرئي ملصقًا")}
+              <ScanText /> {tr("Read a label", "مسح ملصق المنتج")}
             </Button>
             <Button
               variant="outline"
@@ -362,7 +362,7 @@ export default function Products() {
         <SignInPrompt
           body={tr(
             "Sign in to build your shelf. Your routine is created from the products you add here.",
-            "سجّلي الدخول لبناء رفّك. يُنشأ روتينك من المنتجات التي تضيفينها هنا.",
+            "سجّلي الدخول لحفظ منتجاتك واستخدامها في روتين العناية ببشرتك.",
           )}
         />
       ) : (
@@ -387,7 +387,7 @@ export default function Products() {
               )}
               action={
                 <Button className="rounded-full" disabled={outOfActions} onClick={startScan}>
-                  <ScanText /> {tr("Read my first label", "اقرئي أول ملصق")}
+                  <ScanText /> {tr("Read my first label", "مسح أول ملصق")}
                 </Button>
               }
             />
@@ -428,7 +428,7 @@ export default function Products() {
                         <ShelfPhoto key={p.imageUrl} product={p} />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-xs uppercase tracking-[.15em] text-muted-foreground">
-                            {p.brand || tr("No brand", "دون علامة")}
+                            {p.brand || tr("No brand", "علامة تجارية غير محددة")}
                           </p>
                           <h3 dir="auto" className="mt-1 text-base font-medium leading-snug text-foreground">{p.name}</h3>
                           {p.priceJod != null && (
@@ -532,12 +532,12 @@ export default function Products() {
             <>
               <DialogHeader>
                 <DialogTitle className="font-display text-3xl text-primary">
-                  {tr("Read a label", "اقرئي ملصقًا")}
+                  {tr("Read a label", "مسح ملصق المنتج")}
                 </DialogTitle>
                 <DialogDescription>
                   {tr(
                     "Front is required, back is optional but helps with ingredients. You will review everything before saving.",
-                    "الواجهة مطلوبة، والخلف اختياري لكنه يساعد في المكونات. ستراجعين كل شيء قبل الحفظ.",
+                    "أضيفي صورة للواجهة الأمامية للعبوة. يمكنكِ إضافة صورة للملصق الخلفي لتسهيل قراءة المكوّنات. راجعي البيانات قبل الحفظ.",
                   )}
                 </DialogDescription>
               </DialogHeader>
@@ -582,7 +582,7 @@ export default function Products() {
                   <ScanText />{" "}
                   {read.isPending
                     ? tr("Reading the label…", "جارٍ قراءة الملصق…")
-                    : tr("Read label", "اقرئي الملصق")}
+                    : tr("Read label", "قراءة الملصق")}
                 </Button>
               </div>
             </>
@@ -596,7 +596,7 @@ export default function Products() {
                 <DialogDescription>
                   {tr(
                     "This is a draft from your photo and may contain mistakes. Correct anything that doesn't match the label.",
-                    "هذه مسودة من صورتك وقد تحتوي أخطاء. صححي أي شيء لا يطابق الملصق.",
+                    "استخرجنا هذه البيانات من الصورة. قارنيها بالملصق وصحّحي أي خطأ قبل الحفظ.",
                   )}
                 </DialogDescription>
               </DialogHeader>

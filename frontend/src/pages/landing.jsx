@@ -95,7 +95,7 @@ function Introduction() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 85%", "end 48%"] });
   const copy = tr(
     "Start with your skin. Try a shade in your own light, explore the products on your shelf, and build a routine that fits your day.",
-    "ابدئي ببشرتك. جرّبي لونًا جديدًا في إضاءتك، واكتشفي المنتجات على رفّك، ورتّبي خطوات العناية بما يناسب يومك."
+    "تعرّفي على بشرتك، وجرّبي درجات مكياج جديدة، ورتّبي روتينك اليومي باستخدام منتجاتك."
   );
   const words = copy.split(" ");
   return (
@@ -203,7 +203,7 @@ export default function Landing() {
             <em><HeadlineLine text={tr("your signature.", "بصمتكِ الخاصة.")} delay={.2} /></em>
           </h1>
           <p className="landing-summary">
-            {tr("Explore your skin, discover your colors and try makeup on your photo or live camera.", "اكتشفي بشرتك وألوانك وجرّبي المكياج على صورتك أو مباشرة بالكاميرا.")}
+            {tr("Explore your skin, discover your colors and try makeup on your photo or live camera.", "تعرّفي على بشرتك، واكتشفي الألوان التي تناسبك، وجرّبي المكياج على صورتك أو بالكاميرا مباشرةً.")}
           </p>
           <div className="landing-actions">
             <Link href="/skin" data-testid="link-hero-skin" className="skin-cta">
@@ -230,30 +230,30 @@ export default function Landing() {
         <div className="order-1 lg:order-2">
           <p className="eyebrow">{tr("Personalized skincare", "عناية مخصصة")}</p>
           <h2 className="font-display mt-4 text-5xl leading-[1.02] text-primary">
-            {tr("Your skin deserves", "بشرتك تستحق")}
+            {tr("Your skin deserves", "عناية تناسب")}
             <br />
-            <em className="display-em">{tr("its own story.", "قصتها الخاصة.")}</em>
+            <em className="display-em">{tr("its own story.", "بشرتك وحدك.")}</em>
           </h2>
           <ol className="mt-10 space-y-6">
             {[
               [
-                tr("Explore your skin profile", "استكشفي ملف بشرتك"),
+                tr("Explore your skin profile", "تعرّفي على بشرتك"),
                 tr(
                   "Five short questions, plus safety notes like pregnancy.",
-                  "خمسة أسئلة قصيرة مع ملاحظات السلامة مثل الحمل.",
+                  "أجيبي عن خمسة أسئلة، ثم حدّدي ما ينبغي مراعاته عند اختيار منتجاتك.",
                 ),
               ],
               [
                 tr("Organize your products", "نظّمي منتجاتك"),
-                tr("A shelf of what you already own.", "رف لما تملكينه بالفعل."),
+                tr("A shelf of what you already own.", "اجمعي منتجاتك في مكان واحد."),
               ],
               [
-                tr("Build your routine", "ابني روتينك"),
-                tr("Morning and evening rituals from your shelf.", "طقوس صباحية ومسائية من رفّك."),
+                tr("Build your routine", "صمّمي روتينك"),
+                tr("Morning and evening rituals from your shelf.", "خطوات صباحية ومسائية باستخدام منتجاتك."),
               ],
               [
-                tr("Stay on rhythm", "حافظي على الإيقاع"),
-                tr("Reminders in the app, or added to your calendar.", "تذكيرات في التطبيق أو في تقويمك."),
+                tr("Stay on rhythm", "واظبي على روتينك"),
+                tr("Reminders in the app, or added to your calendar.", "اختاري تذكيرات داخل التطبيق أو أضيفيها إلى تقويمك."),
               ],
             ].map(([t, d], i) => (
               <li key={t} className="grid grid-cols-[2.25rem_1fr] gap-5 border-b border-border pb-6 last:border-0 last:pb-0">
@@ -273,9 +273,9 @@ export default function Landing() {
           <div>
             <p className="eyebrow">{tr("Explore EVORA", "اكتشفي EVORA")}</p>
             <h2 className="font-display mt-4 text-5xl leading-[1.02] text-primary">
-              {tr("Your beauty.", "جمالك.")}
+              {tr("Your beauty.", "جمالك،")}
               <br />
-              <em className="display-em">{tr("Your experience.", "تجربتك.")}</em>
+              <em className="display-em">{tr("Your experience.", "على طريقتك.")}</em>
             </h2>
           </div>
           <div className="feature-index">
@@ -283,30 +283,30 @@ export default function Landing() {
               {
                 photo: "feature-makeup.jpg",
                 n: "01",
-                t: tr("Private makeup studio", "استوديو مكياج خاص"),
+                t: tr("Private makeup studio", "تجربة المكياج الافتراضية"),
                 d: tr(
                   "Lipstick, blush and eyeshadow follow 478 landmarks of your face, live or on a photo. Nothing is uploaded.",
-                  "أحمر الشفاه والبلشر وظلال العيون تتبع 478 نقطة من وجهك، مباشرة أو على صورة. لا يُرفع شيء.",
+                  "جرّبي أحمر الشفاه وأحمر الخدود وظلال العيون. يتتبّع الاستوديو ٤٧٨ نقطة على وجهك، وتبقى الصورة على جهازك.",
                 ),
                 href: "/studio",
               },
               {
                 photo: "feature-scan.jpg",
                 n: "02",
-                t: tr("Skin profile & photo read", "ملف البشرة وقراءة الصورة"),
+                t: tr("Skin profile & photo read", "تحليل البشرة"),
                 d: tr(
                   "Five questions, then an optional photo for cosmetic observations, with clear limits.",
-                  "خمسة أسئلة ثم صورة اختيارية لملاحظات تجميلية بحدود واضحة.",
+                  "أجيبي عن خمسة أسئلة، وأضيفي صورة إذا رغبتِ في تحليل التفاصيل الظاهرة على بشرتك.",
                 ),
                 href: "/skin",
               },
               {
                 photo: "feature-shelf.jpg",
                 n: "03",
-                t: tr("Your shelf, read for you", "رفّك يُقرأ لكِ"),
+                t: tr("Your shelf, read for you", "قراءة ملصقات المنتجات"),
                 d: tr(
                   "Photograph a label front and back. You confirm every word before it is saved.",
-                  "صوّري الملصق من الأمام والخلف. تؤكدين كل كلمة قبل الحفظ.",
+                  "صوّري العبوة من الأمام والخلف، ثم راجعي بيانات المنتج قبل حفظها.",
                 ),
                 href: "/products",
               },
@@ -316,7 +316,7 @@ export default function Landing() {
                 t: tr("A routine that fits", "روتين يناسبك"),
                 d: tr(
                   "Morning and evening steps built around what you own, plus gaps worth filling.",
-                  "خطوات صباحية ومسائية مبنية على ما تملكين، مع ما قد ينقصك.",
+                  "رتّبي منتجاتك في روتين صباحي ومسائي مع اقتراحات لاستكماله.",
                 ),
                 href: "/routine",
               },
@@ -343,14 +343,14 @@ export default function Landing() {
           <div>
             <p className="eyebrow">{tr("Curated beauty looks", "إطلالات منتقاة")}</p>
             <h2 className="font-display mt-4 text-5xl leading-[1.02]">
-              {tr("Find your", "اعثري على")}
+              {tr("Find your", "اختاري")}
               {" "}
-              <em className="italic">{tr("beauty mood.", "مزاجك الجمالي.")}</em>
+              <em className="italic">{tr("beauty mood.", "إطلالتك.")}</em>
             </h2>
             <p className="mt-5 max-w-md">
               {tr(
                 "Each mood is a starting palette in the studio. Apply it to your own face, then tune every shade.",
-                "كل مزاج هو لوحة بداية في الاستوديو. طبّقيه على وجهك ثم عدّلي كل لون.",
+                "جرّبي إطلالة جاهزة على صورتك، ثم عدّلي درجاتها كما تحبّين.",
               )}
             </p>
             <div className="look-grid">
@@ -386,17 +386,17 @@ export default function Landing() {
       <section data-nav-section="how-it-works" className="ritual py-12 md:py-16">
         <div className="mx-auto max-w-[1280px] px-5 md:px-8">
           <div className="text-center">
-            <p className="eyebrow">{tr("Your daily beauty ritual", "طقسك الجمالي اليومي")}</p>
+            <p className="eyebrow">{tr("Your daily beauty ritual", "روتين العناية اليومي")}</p>
             <h2 className="font-display mt-4 text-5xl leading-[1.02] text-primary">
-              {tr("A little routine.", "روتين صغير.")}{" "}
-              <em className="display-em">{tr("A lot of care.", "عناية كبيرة.")}</em>
+              {tr("A little routine.", "خطوات بسيطة،")}{" "}
+              <em className="display-em">{tr("A lot of care.", "عناية كل يوم.")}</em>
             </h2>
           </div>
           <div className="ritual-stack">
             {[
               {
 
-                t: tr("Morning ritual", "طقس الصباح"),
+                t: tr("Morning ritual", "روتين الصباح"),
                 s: [
                   tr("Gentle cleanser", "منظف لطيف"),
                   tr("Moisturizer", "مرطب"),
@@ -405,7 +405,7 @@ export default function Landing() {
               },
               {
 
-                t: tr("Evening ritual", "طقس المساء"),
+                t: tr("Evening ritual", "روتين المساء"),
                 s: [
                   tr("Makeup removal", "إزالة المكياج"),
                   tr("Gentle cleanser", "منظف لطيف"),
@@ -484,13 +484,13 @@ export default function Landing() {
               id="landing-reminders-title"
               className="mt-5 font-display text-4xl leading-tight text-primary sm:text-5xl"
             >
-              {tr("Make time for", "خصّصي وقت")}{" "}
+              {tr("Make time for", "خصّصي وقتًا")}{" "}
               <em className="display-em">{tr("your routine.", "لروتينك.")}</em>
             </h2>
             <p className="mt-4 max-w-md text-muted-foreground">
               {tr(
                 "Choose when you want a reminder, or add your routine to your calendar.",
-                "اختاري وقت التذكير اللي بناسبك، أو ضيفي روتينك لتقويمك.",
+                "اختاري وقت التذكير المناسب لكِ أو أضيفي روتينك إلى التقويم.",
               )}
             </p>
             <Link
