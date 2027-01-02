@@ -134,23 +134,6 @@ export default function Studio() {
     transfer.current=null;
     if(match)void preview.openPhoto(match.image);
   },[match,transfer]);
-  const [canPin, setCanPin] = useState(false);
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    // Tall portraits must scroll away so the controls remain reachable.
-    const measure = () => {
-      const limit = window.innerWidth >= 1024 ? window.innerHeight - 240 : window.innerHeight * 0.55;
-      setCanPin(canvas.clientHeight > 0 && canvas.clientHeight <= limit);
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(canvas);
-    window.addEventListener("resize", measure);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [mode, canvasRef]);
   const [undoHistory, setUndoHistory] = useState([]);
   const lastAdjustment = useRef(null);
   const remember = (adjustment) => {
@@ -468,12 +451,13 @@ export default function Studio() {
       </PageHeader>
 
       <div className="grid items-start gap-8 lg:grid-cols-[1.25fr_.75fr]">
-        <div className={cn("max-lg:contents lg:self-start", canPin && "lg:sticky lg:top-20")}>
+        <div className={cn("max-lg:contents lg:self-start", mode !== "none" && "lg:sticky lg:top-24")}>
           <div
             className={cn(
               "relative overflow-hidden rounded-[2rem] bg-[var(--aubergine)]",
-              mode !== "none" && canPin &&
-                "max-lg:sticky max-lg:top-[4.5rem] max-lg:z-30 max-lg:shadow-[0_18px_40px_-22px_rgba(42,29,44,.6)]",
+              mode !== "none" && "mx-auto w-fit max-w-full",
+              mode !== "none" &&
+                "max-lg:sticky max-lg:top-20 max-lg:z-30 max-lg:shadow-[0_18px_40px_-22px_rgba(42,29,44,.6)]",
             )}
             data-testid="preview-studio"
             aria-busy={status === "loading" || status === "detecting"}
@@ -525,7 +509,7 @@ export default function Studio() {
                 <canvas
                   ref={canvasRef}
                   className={cn(
-                    "block h-auto w-full",
+                    "block h-auto w-auto max-w-full max-h-[45svh] lg:max-h-[max(35svh,calc(100svh-15rem))]",
                     mode === "live" && "-scale-x-100",
                     painting && "touch-none cursor-crosshair",
                   )}
