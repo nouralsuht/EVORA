@@ -166,3 +166,22 @@
   background: linear-gradient(115deg,#cf9f54,#f6dfa9 48%,#ddb169);
   color: #241908;
 }
+:root.dark .landing-nav > nav a:not([aria-current]):hover {background:#37322b}
+:root.dark .evora-inner main {
+  --muted-foreground: 38 17% 83%;
+  --border: 36 10% 37%;
+  --input: 38 29% 62%;
+  --button-outline: #cfb17c;
+}
+:root.dark .evora-inner main :is(input,textarea)::placeholder {color:#c8c0b4;opacity:1}
+:root.dark .editorial .landing-summary {color:#e3ded6}
+:root.dark .overview-page summary {
+  background: #342e24;
+  color: #f8db9e;
+}
+:root.dark .overview-routine {
+  background: linear-gradient(110deg,#352e22,#24221f);
+  border-color: #a68a59;
+}
+:root.dark .overview-page [data-testid^="card-stat-"] svg:first-child {background:#423729}
+:root.dark .overview-page [data-testid^="card-stat-"]:hover {border-color:#edc87e;background:#322d26}
