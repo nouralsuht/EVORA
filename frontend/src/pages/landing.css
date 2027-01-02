@@ -325,3 +325,20 @@
  .final-invite article .pt-6 {padding-top:10px}
  .final-invite article .pt-6 p {font-size:12px}
 }
+
+.final-invite:dir(rtl) h2 em { margin-inline-start: .16em }
+.final-invite:dir(rtl) h2 { margin-block-end: .3em }
+.final-invite:dir(rtl) article h3 {
+  font-size: clamp(1.45rem, 2.3vw, 2rem);
+  line-height: 1.35;
+  font-weight: 500;
+}
+.final-invite:dir(rtl) article .mt-4 .text-5xl {
+  font-size: clamp(1.6rem, 3vw, 2.3rem);
+  line-height: 1.1;
+}
+@media (min-width:768px) {
+  .final-invite:dir(rtl) article > div:first-child { row-gap: 12px }
+  .final-invite:dir(rtl) .membership-grid { gap: clamp(18px, 2vw, 32px) }
+}
+.final-invite:dir(rtl) { padding-block: clamp(48px, 8svh, 88px) }
