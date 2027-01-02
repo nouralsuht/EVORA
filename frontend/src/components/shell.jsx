@@ -76,6 +76,9 @@ function UserMenu() {
           {user.email}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => setLocation("/dashboard")}>
+          {tr("Overview", "نظرة عامة")}
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setLocation("/settings")} data-testid="menu-settings">
           <SettingsIcon className="h-4 w-4" /> {tr("Settings & privacy", "الإعدادات والخصوصية")}
         </DropdownMenuItem>
@@ -95,10 +98,10 @@ export function Shell({ children }) {
   const { isSignedIn, user } = useUser();
   const { tr } = useI18n();
   const [open, setOpen] = useState(false);
-  const guestHome = location === "/" && !isSignedIn;
+  const isLanding = location === "/";
   const [section, setSection] = useState("#home");
   useEffect(() => {
-    if (!guestHome) return;
+    if (!isLanding) return;
     const update = () => {
       const marker = Math.max(90, window.innerHeight * 0.32);
       let current = "#home";
@@ -121,8 +124,8 @@ export function Shell({ children }) {
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
     };
-  }, [guestHome]);
-  const currentHref = guestHome ? section : location;
+  }, [isLanding]);
+  const currentHref = isLanding ? section : location;
   const links = useRef(null);
   useLayoutEffect(() => {
     const bar = links.current;
@@ -139,14 +142,14 @@ export function Shell({ children }) {
     observer.observe(bar);
     bar.querySelectorAll("a").forEach(link => observer.observe(link));
     return () => observer.disconnect();
-  }, [guestHome, currentHref, tr]);
-  const nav = guestHome ? [
+  }, [isLanding, currentHref, tr]);
+  const nav = isLanding ? [
     { href: "#home", label: tr("Home", "الرئيسية") },
     { href: "#discover", label: tr("Features", "المزايا") },
     { href: "#how-it-works", label: tr("How It Works", "كيف يعمل الموقع؟") },
     { href: "#plans", label: tr("Plans", "الخطط") },
   ] : appNav;
-  const NavLink = guestHome ? "a" : Link;
+  const NavLink = isLanding ? "a" : Link;
   const isAuthPage = location.startsWith("/sign-in") || location.startsWith("/sign-up");
   return (
     <div className={cn("min-h-[100dvh] bg-background", location !== "/" && "evora-inner")}>
@@ -156,23 +159,23 @@ export function Shell({ children }) {
           "landing-nav",
         )}
       >
-        <div className={cn("mx-auto flex h-16 items-center gap-6 px-5", guestHome ? "max-w-[1440px] sm:px-10 xl:px-16" : "max-w-[1280px] md:px-8")}>
+        <div className={cn("mx-auto flex h-16 items-center gap-6 px-5", isLanding ? "max-w-[1440px] sm:px-10 xl:px-16" : "max-w-[1280px] md:px-8")}>
           <Link href="/" data-testid="link-home" aria-label="EVORA">
             <Logo />
           </Link>
           {!isAuthPage && (
-            <nav ref={links} className={cn("landing-links hidden flex-1 items-center justify-center gap-1 lg:flex", guestHome && "min-[880px]:flex")} aria-label={tr("Main", "الرئيسية")}>
+            <nav ref={links} className={cn("landing-links hidden flex-1 items-center justify-center gap-1 lg:flex", isLanding && "min-[880px]:flex")} aria-label={tr("Main", "الرئيسية")}>
               {nav.map((n) => {
                 const active = currentHref === n.href;
                 return (
                   <NavLink
                     key={n.href}
                     href={n.href}
-                    aria-current={active ? (guestHome ? "location" : "page") : undefined}
+                    aria-current={active ? (isLanding ? "location" : "page") : undefined}
                     data-testid={`link-nav-${n.href.slice(1)}`}
                     className={cn(
                       "relative rounded-full px-3.5 py-2 text-sm transition",
-                      !guestHome && active
+                      !isLanding && active
                         ? "bg-primary text-primary-foreground"
                         : "text-muted-foreground hover:bg-secondary hover:text-primary",
                     )}
@@ -185,30 +188,38 @@ export function Shell({ children }) {
           )}
           <div className="ms-auto flex items-center gap-2">
             {isSignedIn && user && <NotificationBell key={user.id} userId={user.id} />}
-            <div className={guestHome ? "flex items-center" : "contents"}>
-              <ThemeToggle className={guestHome && "border-0 hover:bg-secondary"} />
-              {guestHome && <span className="h-4 w-px bg-primary/20" />}
-              <LangToggle className={guestHome && "border-0 px-2.5 hover:bg-secondary"} />
+            <div className={isLanding ? "flex items-center" : "contents"}>
+              <ThemeToggle className="border-0 hover:bg-secondary" />
+              {isLanding && <span className="h-4 w-px bg-primary/20" />}
+              <LangToggle className={isLanding && "border-0 px-2.5 hover:bg-secondary"} />
             </div>
             {isSignedIn ? (
-              <UserMenu />
+              <>
+                {isLanding && (
+                  <Link href="/dashboard" data-testid="link-dashboard" className="hidden sm:inline-flex h-10 items-center gap-2 rounded-full bg-primary px-[18px] text-sm font-medium text-primary-foreground">
+                    {tr("Overview", "نظرة عامة")}
+                    <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />
+                  </Link>
+                )}
+                <UserMenu />
+              </>
             ) : (
               !isAuthPage && (
                 <>
                   <Link
                     href="/sign-in"
                     data-testid="link-sign-in"
-                    className={cn("hidden text-sm font-medium text-primary", guestHome ? "h-10 items-center px-2.5 hover:underline sm:inline-flex" : "px-2 sm:inline")}
+                    className={cn("hidden text-sm font-medium text-primary", isLanding ? "h-10 items-center px-2.5 hover:underline sm:inline-flex" : "px-2 sm:inline")}
                   >
                     {tr("Log in", "تسجيل الدخول")}
                   </Link>
                   <Link
                     href="/sign-up"
                     data-testid="link-sign-up"
-                    className={cn("hidden items-center bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-[var(--orchid)] sm:inline-flex", guestHome ? "h-10 gap-2 rounded-full px-[18px] shadow-sm" : "h-9 rounded-full")}
+                    className={cn("hidden items-center bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:bg-[var(--orchid)] sm:inline-flex", isLanding ? "h-10 gap-2 rounded-full px-[18px] shadow-sm" : "h-9 rounded-full")}
                   >
                     {tr("Get started", "ابدئي الآن")}
-                    {guestHome && <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />}
+                    {isLanding && <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />}
                   </Link>
                 </>
               )
@@ -216,7 +227,7 @@ export function Shell({ children }) {
             {!isAuthPage && (
               <button
                 type="button"
-                className={cn("grid h-9 w-9 place-items-center rounded-full border border-primary/15 text-primary lg:hidden", guestHome && "size-10 bg-primary text-primary-foreground min-[880px]:hidden")}
+                className={cn("grid h-9 w-9 place-items-center rounded-full border border-primary/15 text-primary lg:hidden", isLanding && "size-10 bg-primary text-primary-foreground min-[880px]:hidden")}
                 onClick={() => setOpen((o) => !o)}
                 aria-expanded={open}
                 data-testid="button-mobile-menu"
@@ -228,12 +239,12 @@ export function Shell({ children }) {
           </div>
         </div>
         {open && (
-          <nav className={cn("rise border-t border-border px-5 pb-5 pt-3 lg:hidden", guestHome && "min-[880px]:hidden")}>
-            {(guestHome ? nav : [...nav, { href: "/settings", label: tr("Settings", "الإعدادات") }]).map((n) => (
+          <nav className={cn("rise border-t border-border px-5 pb-5 pt-3 lg:hidden", isLanding && "min-[880px]:hidden")}>
+            {(isLanding ? nav : [...nav, { href: "/settings", label: tr("Settings", "الإعدادات") }]).map((n) => (
               <NavLink
                 key={n.href}
                 href={n.href}
-                aria-current={currentHref === n.href ? (guestHome ? "location" : "page") : undefined}
+                aria-current={currentHref === n.href ? (isLanding ? "location" : "page") : undefined}
                 onClick={() => setOpen(false)}
                 className={cn(
                   "block rounded-xl px-3 py-3 font-display text-xl",
@@ -258,7 +269,7 @@ export function Shell({ children }) {
                   className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-primary py-2.5 text-center text-sm text-primary-foreground"
                 >
                   {tr("Get started", "ابدئي الآن")}
-                  {guestHome && <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />}
+                  {isLanding && <ArrowUpRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />}
                 </Link>
               </div>
             )}
