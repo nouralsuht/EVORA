@@ -172,7 +172,7 @@ function AccountForm({ register, reset, email, setEmail }) {
   const link =
     "font-semibold text-[#825b1f] hover:underline dark:text-[#ebc67e]";
   return (
-    <div key={step}>
+    <div key={step} className="account-step">
         {enteringCode && <div className="reset-mail" aria-hidden="true"><MailOpen size={24} strokeWidth={1.5} /></div>}
         {(reset || enteringCode) && (
           <div className="reset-progress">
