@@ -87,7 +87,7 @@ function AccountForm({ register, reset, email, setEmail }) {
   if (isSignedIn) return <Redirect to="/dashboard" />;
   const purpose = reset ? "reset" : register ? "register" : "login";
   const needsCode = register || reset;
-  const enteringCode = reset && sent && !verified;
+  const enteringCode = sent && !verified;
   const totalSteps = register ? 2 : 3;
   const step = verified ? 3 : sent ? 2 : 1;
   const title = verified ? tr("New password", "كلمة المرور الجديدة")
@@ -115,7 +115,7 @@ function AccountForm({ register, reset, email, setEmail }) {
         await authRequest("code", { email: data.email, purpose });
         if (register) signup.current = { name: data.name, password: data.password };
         setSent(true);
-        if (reset) setSeconds(60);
+        setSeconds(60);
       } else if (reset && !verified) {
         await authRequest("reset-code", { email, code });
         setVerified(true);
@@ -256,7 +256,6 @@ function AccountForm({ register, reset, email, setEmail }) {
               readOnly={sent || busy}
             />
           </label>
-          {register && sent && <label>{tr("Verification code", "رمز التحقق")}<input className={field} required inputMode="numeric" autoComplete="one-time-code" name="code" pattern="[0-9]{6}" maxLength={6} /></label>}
           {enteringCode && (
             <div>
               <div className="reset-address">
@@ -373,7 +372,6 @@ function AccountForm({ register, reset, email, setEmail }) {
             {!busy && <ArrowUpRight size={17} aria-hidden="true" className="rtl:-scale-x-100" />}
           </button>
         </form>
-        {register && sent && <button className={link} onClick={() => setSent(false)}>{tr("Change email or resend code", "تغيير البريد أو إعادة إرسال الرمز")}</button>}
         {register && !sent && <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{tr("Skin analysis photos are saved in your account. You can delete them from your history.", "تُحفظ صور تحليل البشرة في حسابك، ويمكنك حذفها من سجل التحليلات.")}</p>}
         {enteringCode && (
           <div className="reset-resend text-sm">
