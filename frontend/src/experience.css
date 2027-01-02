@@ -124,3 +124,45 @@
   height: 2.5rem;
   border-radius: 50%;
 }
+
+/* Shared navigation and reading contrast */
+:root .landing-nav > nav a {
+  font-family: var(--app-font-sans);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  color: var(--ink);
+}
+:root:not(.dark) .landing-nav > nav a:not([aria-current]):hover {
+  background: #f7efdf;
+}
+:root:not(.dark) .evora-inner main {
+  --muted-foreground: 32 12% 25%;
+  --border: 35 24% 72%;
+  --rose: #714506;
+  --orchid: #704511;
+}
+:root .evora-inner main :is(h2,h3,h4,p).font-display:not(.studio-welcome *, .membership-grid *) {
+  font-family: var(--app-font-sans);
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.4;
+}
+:root .evora-inner main :is(.text-xs, .analysis-choices small, [data-testid="meter-ai-usage"] p) {
+  font-size: .84375rem;
+  line-height: 1.5;
+}
+:root .evora-inner main :is(.eyebrow, .analysis-choices small) {font-weight: 600}
+:root .evora-inner main :is(button,summary,a) svg {stroke-width: 2}
+:root .evora-inner main :is(button,summary):not(:disabled) {font-weight: 600}
+:root .account-fields :is(label,form > button[type=button]) {
+  font-size: .875rem;
+  font-weight: 600;
+}
+:root .editorial .feature-row p {font-size: .9rem; line-height: 1.55}
+:root:not(.dark) .editorial .landing-summary {color:#403a33}
+
+:root .landing-nav > nav a[aria-current] {
+  background: linear-gradient(115deg,#cf9f54,#f6dfa9 48%,#ddb169);
+  color: #241908;
+}
