@@ -1,8 +1,8 @@
 import { RequiredMark } from "../components/field-label";
 import "./auth.css";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Redirect, useLocation } from "wouter";
-import { Eye, EyeOff, ArrowUpRight } from "lucide-react";
+import { MailOpen, ArrowLeft, Pencil, Timer, CircleCheck, Eye, EyeOff, ArrowUpRight } from "lucide-react";
 import { useUser, authRequest } from "@/customer";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useI18n } from "@/utils/i18n";
@@ -10,6 +10,8 @@ const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 export function AccountPage() {
   const [path] = useLocation();
   const register = path.startsWith("/sign-up");
+  const reset = path === "/sign-in/forgot-password";
+  const [email, setEmail] = useState("");
   const reduced = useReducedMotion();
   const { tr } = useI18n();
   return (
@@ -24,23 +26,28 @@ export function AccountPage() {
       <div className="lumera-auth">
         <AnimatePresence initial={false} mode="wait">
           <motion.div
-            key={register ? "register" : "login"}
+            key={reset ? "reset" : register ? "register" : "login"}
             className="account-fields"
             initial={{ opacity: 0, y: reduced ? 0 : 14 }}
             animate={{ opacity: 1, y: 0, transition: { duration: reduced ? 0 : 0.38, delay: reduced ? 0 : 0.12 } }}
             exit={{ opacity: 0, y: reduced ? 0 : -8, transition: { duration: reduced ? 0 : 0.18 } }}
           >
-            <AccountForm register={register} />
+            <AccountForm register={register} reset={reset} email={email} setEmail={setEmail} />
           </motion.div>
         </AnimatePresence>
       </div>
     </div>
   );
 }
-function AccountForm({ register = false }) {
+function AccountForm({ register, reset, email, setEmail }) {
   const { tr } = useI18n();
   const { isSignedIn } = useUser();
-  const [reset, setReset] = useState(false);
+  const signup = useRef(null);
+  const [code, setCode] = useState("");
+  const [verified, setVerified] = useState(false);
+  const [success, setSuccess] = useState(false);
+
+
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -60,40 +67,77 @@ function AccountForm({ register = false }) {
         )
       : "";
   });
+  useEffect(() => {
+    if (!success) return;
+    const timer = setTimeout(() => window.location.replace(basePath + "/dashboard"), 1800);
+    return () => clearTimeout(timer);
+  }, [success]);
+  if (success) return (
+    <div role="status" className="text-center">
+      <CircleCheck className="mx-auto mb-4 size-14 text-[var(--orchid)]" />
+      <h1 className="font-display">{tr("Password updated", "تم تغيير كلمة المرور")}</h1>
+      <p className="mt-3">{tr("Opening your dashboard…", "جارٍ فتح حسابك…")}</p>
+    </div>
+  );
   if (isSignedIn) return <Redirect to="/dashboard" />;
   const purpose = reset ? "reset" : register ? "register" : "login";
   const needsCode = register || reset;
-  const title = tr("Reset password", "إعادة تعيين كلمة المرور");
-  const subtitle = sent
-    ? tr(
-        "Enter the six-digit code we sent to your email.",
-        "أدخلي رمز التحقّق المكوّن من ٦ أرقام الذي أرسلناه إلى بريدك الإلكتروني.",
-      )
+  const enteringCode = reset && sent && !verified;
+  const totalSteps = register ? 2 : 3;
+  const step = verified ? 3 : sent ? 2 : 1;
+  const title = verified ? tr("New password", "كلمة المرور الجديدة")
+    : sent ? tr("Verify code", "التحقّق من الرمز") : tr("Forgot password?", "نسيتِ كلمة المرور؟");
+  const subtitle = verified ? tr("Use 8–72 characters.", "استخدمي من ٨ إلى ٧٢ حرفًا.") : enteringCode
+    ? tr("Enter the 6-digit code within 10 minutes.", "أدخلي الرمز المكوّن من ٦ أرقام خلال ١٠ دقائق.")
     : reset
       ? tr("Enter your account email", "أدخلي البريد الإلكتروني المرتبط بحسابك")
       : null;
   async function submit(event) {
     event.preventDefault();
     const { confirmPassword, ...data } = Object.fromEntries(new FormData(event.currentTarget));
-    if (register) data.name = data.name.trim();
-    if (register && confirmPassword !== data.password) {
+    if (register && !sent) data.name = data.name.trim();
+    if (((register && !sent) || verified) && confirmPassword !== data.password) {
       setError("");
       setMismatch(true);
       event.currentTarget.elements.confirmPassword.focus();
       return;
     }
+
     setBusy(true);
     setError("");
     try {
       if (needsCode && !sent) {
         await authRequest("code", { email: data.email, purpose });
+        if (register) signup.current = { name: data.name, password: data.password };
         setSent(true);
+
+      } else if (reset && !verified) {
+        await authRequest("reset-code", { email, code });
+        setVerified(true);
+        setCode("");
+
+      } else if (reset) {
+        await authRequest("verify", { email, purpose, password: data.password, password_confirmation: confirmPassword });
+        setSuccess(true);
       } else {
-        await authRequest(needsCode ? "verify" : "login", { ...data, purpose });
+        await authRequest(register ? "verify" : "login", { ...signup.current, ...data, purpose });
         window.location.replace(basePath + "/dashboard");
       }
     } catch (err) {
       const message = err.data?.message;
+      if (sent && err.status === 422) {
+        if (verified && err.data?.errors?.reset) {
+          setSent(false);
+          setVerified(false);
+          setVisible(false);
+          setConfirmVisible(false);
+          setError(tr("Verification expired. Request a new code.", "انتهت صلاحية التحقّق. اطلبي رمزًا جديدًا."));
+        } else {
+          setError(verified ? tr("Check your new password.", "تحقّقي من كلمة المرور الجديدة.")
+            : tr("Invalid or expired code. Try again or request a new code.", "الرمز غير صحيح أو انتهت صلاحيته. حاولي مجددًا أو اطلبي رمزًا جديدًا."));
+        }
+        return;
+      }
       setError(
         err.status === 429
           ? tr(
@@ -123,9 +167,9 @@ function AccountForm({ register = false }) {
   const link =
     "font-semibold text-[#825b1f] hover:underline dark:text-[#ebc67e]";
   return (
-    <>
+    <div key={step}>
         <h1 className="font-display">
-          {reset ? title : register
+          {enteringCode ? <>{tr("Check your ", "راجعي ")}<em>{tr("email", "بريدك الإلكتروني")}</em></> : reset ? title : register
             ? <>{tr("Create ", "أنشئي ")}<em>{tr("account", "حسابك")}</em></>
             : <>{tr("Welcome ", "مرحبًا ")}<em>{tr("back", "بعودتك")}</em></>}
         </h1>
@@ -172,47 +216,55 @@ function AccountForm({ register = false }) {
           </>
         )}
         <form onSubmit={submit} className="account-form text-sm font-medium">
-          {register && (
+          {register && !sent && (
             <label className="block">
               {tr("Name", "الاسم")}<RequiredMark />
               <input
                 required
                 className={field}
-                name="name"
+                name="name" defaultValue={signup.current?.name}
                 pattern=".*\S.*"
                 autoComplete="name"
                 maxLength={100}
               />
             </label>
           )}
-          <label className="block">
+          <label className={sent ? "hidden" : "block"}>
             {tr("Email address", "البريد الإلكتروني")}<RequiredMark />
             <input
               className={field}
               required
               name="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
               maxLength={254}
               type="email"
               dir="ltr"
               autoComplete="email"
-              readOnly={sent}
+              readOnly={sent || busy}
             />
           </label>
-          {sent && (
-            <label className="block">
-              {tr("Verification code", "رمز التحقق")}<RequiredMark />
-              <input
-                className={field}
-                name="code"
-                maxLength={6}
-                autoComplete="one-time-code"
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                required
-              />
-            </label>
+          {register && sent && <label>{tr("Verification code", "رمز التحقق")}<input className={field} required inputMode="numeric" autoComplete="one-time-code" name="code" pattern="[0-9]{6}" maxLength={6} /></label>}
+          {enteringCode && (
+            <div>
+              <div className="reset-address">
+                <bdi>{email}</bdi>
+                <button type="button" disabled={busy} className={link} onClick={() => {
+                  setSent(false);
+                  setVisible(false);
+                  setConfirmVisible(false);
+
+                  setCode("");
+                  setError("");
+
+                }}>
+                  <Pencil size={13} aria-hidden="true" />{tr("Change", "تغيير")}
+                </button>
+              </div>
+              <input className={field} required autoFocus name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" value={code} onChange={e => setCode(e.target.value)} />
+            </div>
           )}
-          {(!reset || sent) && (
+          {(!enteringCode && (!reset || verified)) && (
             <label className="block">
               {reset
                 ? tr("New password", "كلمة المرور الجديدة")
@@ -220,7 +272,7 @@ function AccountForm({ register = false }) {
               <div className="relative">
                 <input
                   required
-                  name="password"
+                  name="password" defaultValue={signup.current?.password}
                   onChange={() => setMismatch(false)}
                   type={visible ? "text" : "password"}
                   className={field + " pe-12"}
@@ -243,13 +295,13 @@ function AccountForm({ register = false }) {
               </div>
             </label>
           )}
-          {register && (
+          {((register && !sent) || verified) && (
             <div>
-              <label htmlFor="confirm-password">{tr("Confirm password", "تأكيد كلمة المرور")}<RequiredMark /></label>
+              <label htmlFor="confirm-password">{reset ? tr("Confirm new password", "تأكيد كلمة المرور الجديدة") : tr("Confirm password", "تأكيد كلمة المرور")}<RequiredMark /></label>
               <div className="relative">
                 <input
                   id="confirm-password"
-                  name="confirmPassword"
+                  name="confirmPassword" defaultValue={signup.current?.password}
                   type={confirmVisible ? "text" : "password"}
                   className={field + " pe-12"}
                   autoComplete="new-password"
@@ -278,16 +330,9 @@ function AccountForm({ register = false }) {
             </div>
           )}
           {!needsCode && (
-            <button
-              type="button"
-              className={link}
-              onClick={() => {
-                setReset(true);
-                setError("");
-              }}
-            >
+            <Link href="/sign-in/forgot-password" className={link + " justify-self-end"}>
               {tr("Forgot password?", "نسيتِ كلمة المرور؟")}
-            </button>
+            </Link>
           )}
           {error && (
             <p role="alert" className="text-destructive">
@@ -295,44 +340,24 @@ function AccountForm({ register = false }) {
             </p>
           )}
           <button
-            disabled={busy}
+            disabled={busy || (enteringCode && code.length !== 6)}
             className="auth-formButtonPrimary h-11 w-full rounded-[0.9rem] bg-[#242321] font-semibold text-[#fcfaf8] disabled:opacity-60 dark:bg-[#f1d59b] dark:text-[#201d17]"
           >
             {busy
               ? "…"
               : sent
-                ? tr("Verify", "تأكيد")
+                ? verified ? tr("Save new password", "حفظ كلمة المرور الجديدة") : tr("Verify code", "تحقّقي من الرمز")
                 : needsCode ? tr("Send verification code", "إرسال رمز التحقق") : tr("Sign in", "تسجيل الدخول")}
             {!busy && <ArrowUpRight size={17} aria-hidden="true" className="rtl:-scale-x-100" />}
           </button>
         </form>
+        {register && sent && <button className={link} onClick={() => setSent(false)}>{tr("Change email or resend code", "تغيير البريد أو إعادة إرسال الرمز")}</button>}
         {register && !sent && <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{tr("Skin analysis photos are saved in your account. You can delete them from your history.", "تُحفظ صور تحليل البشرة في حسابك، ويمكنك حذفها من سجل التحليلات.")}</p>}
-        {sent && (
-          <button
-            className={link + " mt-3 text-sm"}
-            onClick={() => {
-              setSent(false);
-              setError("");
-            }}
-          >
-            {tr(
-              "Change email or resend code",
-              "تغيير البريد أو إعادة إرسال الرمز",
-            )}
-          </button>
-        )}
         <p className="mt-4 text-center text-sm text-muted-foreground">
-          {reset ? (
-            <button
-              className={link}
-              onClick={() => {
-                setReset(false);
-                setSent(false);
-                setError("");
-              }}
-            >
-              {tr("Back to sign in", "العودة لتسجيل الدخول")}
-            </button>
+          {reset || enteringCode ? (
+            <Link className={link} href="/sign-in">
+              <ArrowLeft size={16} className="rtl:rotate-180" aria-hidden="true" />{tr("Back to sign in", "العودة لتسجيل الدخول")}
+            </Link>
           ) : register ? (
             <>
               {tr("Already have an account?", "لديكِ حساب؟")}{" "}
@@ -349,6 +374,6 @@ function AccountForm({ register = false }) {
             </>
           )}
         </p>
-    </>
+    </div>
   );
 }
