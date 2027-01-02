@@ -91,3 +91,36 @@
   .evora-inner main .rise,.evora-inner main .twinkle {animation:none;opacity:1;transform:none}
   .analysis-choices button {transition:none}
 }
+
+:root:not(.dark) .overview-page {
+  --muted-foreground: 30 12% 24%;
+  --rose: #714506;
+  --border: 35 25% 68%;
+  color: #211e19;
+}
+:root .overview-page header h1 {font-weight: 500}
+:root .overview-page summary {
+  background: #f7f1e6;
+  color: #49300c;
+  padding: .6rem 1rem;
+  border-radius: 1.5rem;
+}
+:root:not(.dark) .overview-page .overview-routine {
+  background: linear-gradient(110deg,#fbefd7,#fffbf4);
+  border-color: #bc9554;
+}
+:root .overview-routine :is(h3, li span:first-child) {font-weight: 600}
+:root .overview-routine ol {font-size: 1rem; font-weight: 500}
+:root:not(.dark) .overview-page [data-testid^="card-stat-"] {
+  border-color: #c4b59f;
+  box-shadow: 0 4px 14px #3927070b;
+}
+:root:not(.dark) .overview-page [data-testid^="card-stat-"]:hover {border-color:#865919;background:#fffaf0}
+:root .overview-page [data-testid^="card-stat-"] p {font-size: .875rem; font-weight: 500}
+:root .overview-page [data-testid^="card-stat-"] svg:first-child {
+  background: #f6ead1;
+  padding: .55rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+}
