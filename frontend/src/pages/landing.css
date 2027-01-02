@@ -1,7 +1,7 @@
 .editorial {
   --rose: var(--ink);
   --line: 1px solid hsl(var(--border));
-  --serif: "Cormorant Garamond", "Noto Naskh Arabic", serif;
+  --serif: "Cormorant Garamond", "Alexandria", serif;
 }
 .editorial {--accent-gold:#865e22}
 .dark .editorial {--accent-gold:#e5bf7c}

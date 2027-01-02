@@ -1,7 +1,64 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Cormorant+Garamond:ital,wght@0,300;1,300&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Noto+Naskh+Arabic:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Cormorant+Garamond:ital,wght@0,300;1,300&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap');
 @layer theme, base, components, utilities;
 @import 'tailwindcss';
 @import 'tw-animate-css';
+
+@font-face {
+  font-family: "Alexandria";
+  src: url("./fonts/alexandria/files/alexandria-arabic-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "Tajawal";
+  src: url("./fonts/tajawal/files/tajawal-arabic-200-normal.woff2") format("woff2");
+  font-weight: 200;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "Tajawal";
+  src: url("./fonts/tajawal/files/tajawal-arabic-300-normal.woff2") format("woff2");
+  font-weight: 300;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "Tajawal";
+  src: url("./fonts/tajawal/files/tajawal-arabic-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "Tajawal";
+  src: url("./fonts/tajawal/files/tajawal-arabic-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "Tajawal";
+  src: url("./fonts/tajawal/files/tajawal-arabic-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "Tajawal";
+  src: url("./fonts/tajawal/files/tajawal-arabic-800-normal.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: "Tajawal";
+  src: url("./fonts/tajawal/files/tajawal-arabic-900-normal.woff2") format("woff2");
+  font-weight: 900;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -142,8 +199,8 @@
   --chart-4: 35 45% 61%;
   --chart-5: 33 42% 80%;
 
-  --app-font-sans: 'DM Sans', 'IBM Plex Sans Arabic', sans-serif;
-  --app-font-serif: 'Playfair Display', 'Noto Naskh Arabic', Georgia, serif;
+  --app-font-sans: 'DM Sans', 'Tajawal', sans-serif;
+  --app-font-serif: 'Playfair Display', 'Alexandria', Georgia, serif;
   --app-font-mono: Menlo, monospace;
   --radius: 1.1rem; /* 8px */
   --shadow-2xs: 0px 2px 0px 0px hsl(40 18% 25% / 0.06); /*replace with H S L */
@@ -434,12 +491,13 @@
   }
 }
 
-html[dir='rtl'] { --app-font-sans: 'IBM Plex Sans Arabic', 'DM Sans', sans-serif; --app-font-serif: 'Noto Naskh Arabic', 'Playfair Display', serif; }
+html[dir='rtl'] { --app-font-sans: 'Tajawal', 'DM Sans', sans-serif; --app-font-serif: 'Alexandria', 'Playfair Display', serif; }
 :root { --plum: #272520; --orchid: #815b22; --rose: #875d1c; --blush: #efdbb1; --champagne: #c9a26b; --aubergine: #1b1a18; }
 body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 60; opacity: .05; mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .font-display { font-family: var(--app-font-serif); letter-spacing: -0.015em; }
 .eyebrow { font-size: .7rem; letter-spacing: .22em; text-transform: uppercase; font-weight: 600; color: var(--rose); }
+html[dir='rtl'] :is(h1,h2,h3,h4,h5,h6) { font-family: var(--app-font-serif); letter-spacing: normal; }
 html[dir='rtl'] .eyebrow { letter-spacing: 0; font-size: .8rem; }
 .display-em { font-style: italic; color: var(--orchid); }
 .glass { background: hsl(var(--card) / .72); backdrop-filter: blur(18px); }
@@ -593,7 +651,7 @@ html[dir='rtl'] .marquee { animation-direction: reverse; }
 .landing-links a:not([aria-current]):hover { background: hsl(var(--secondary)) }
 .intro-copy { padding:clamp(75px,7vw,115px) 4.2vw 5vw }
 .landing-headline, .editorial h2 {
-  font-family:"Cormorant Garamond","Noto Naskh Arabic",serif;
+  font-family:"Cormorant Garamond","Alexandria",serif;
   font-weight:300;
   letter-spacing:-.065em;
 }
@@ -641,7 +699,7 @@ div:has(> .landing-nav) { background: #fff }
   --border:37 21% 84%; --input:37 19% 75%; --ring:38 60% 43%;
   --ink:#21201e; --paper:#fffefa; --plum:#272520; --aubergine:#1b1a18;
   --rose:#875d1c; --orchid:#815b22; --blush:#f2dfb6; --champagne:#c99b4f;
-  --app-font-serif:"Cormorant Garamond","Noto Naskh Arabic",Georgia,serif;
+  --app-font-serif:"Cormorant Garamond","Alexandria",Georgia,serif;
   --evora-gold:linear-gradient(115deg,#cf9f54,#f6dfa9 48%,#ddb169);
 }
 :root.dark:has(.evora-inner) {
