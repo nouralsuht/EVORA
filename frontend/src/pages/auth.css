@@ -71,3 +71,63 @@
   .account-layout[data-mode="login"] .account-portrait img {transform:translateX(-7%)}
   .account-layout[data-mode="login"]:dir(rtl) .account-portrait img {transform:translateX(7%)}
 }
+
+.reset-code {position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(5px,1vw,10px)}
+.reset-code input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:text}
+.reset-code span {display:grid;place-items:center;height:clamp(44px,6vw,60px);border:1px solid hsl(var(--input));border-radius:12px;background:hsl(var(--background));font-size:1.4rem;font-weight:600}
+.reset-code:focus-within [data-active=true] {border-color:var(--orchid);box-shadow:0 0 0 3px #ce9c4540}
+
+.reset-progress,.reset-address,.reset-address button,.reset-resend button,.reset-back {
+  display:flex;align-items:center;justify-content:center;gap:7px
+}
+.reset-progress {flex-direction:column;margin-bottom:20px;gap:10px}
+.reset-progress span {display:flex;gap:5px}
+.reset-progress i {width:30px;height:3px;background:hsl(var(--border));border-radius:3px}
+.reset-progress i[data-filled=true] {background:var(--champagne)}
+.reset-progress ~ h1,.reset-progress ~ h1 + p {text-align:center}
+.reset-progress ~ h1 + p {max-width:36ch;margin:12px auto 20px;line-height:1.55}
+.reset-address {flex-wrap:wrap;gap:6px 14px;margin-bottom:17px;font-weight:600}
+.reset-address bdi {overflow-wrap:anywhere}
+.reset-address button {font-size:.85rem}
+.reset-resend {margin-top:12px;text-align:center}
+.reset-resend button {margin-inline:auto;min-height:32px;font-variant-numeric:tabular-nums}
+.reset-resend button:disabled {color:hsl(var(--muted-foreground));text-decoration:none;font-weight:500}
+.reset-back {border-top:1px solid hsl(var(--border));padding-top:18px;color:hsl(var(--foreground));font-weight:500}
+.reset-back:hover {color:var(--orchid)}
+
+/* Email verification */
+.lumera-auth:has(.reset-mail) {
+  background:radial-gradient(ellipse at 50% 0%,#d5a04a12,transparent 62%);
+}
+.reset-mail {
+  display:grid;place-items:center;width:54px;aspect-ratio:1;margin:0 auto 14px;
+  color:var(--orchid);border:1px solid #c39b596e;border-radius:50%;
+  background:linear-gradient(135deg,#d9ad6526,#d9ad6508);
+}
+.reset-mail + .reset-progress {flex-direction:row;gap:12px;margin-bottom:16px}
+.reset-mail + .reset-progress i {width:19px}
+.reset-mail ~ h1 + p {max-width:none;margin:10px auto 16px}
+.reset-mail ~ .account-form {row-gap:18px}
+.reset-address {
+  width:fit-content;max-width:100%;margin:0 auto 20px;padding:7px 14px;
+  border-radius:18px;background:#bf955416;font-size:.875rem;
+}
+.reset-address button {border-inline-start:1px solid #bd965969;padding-inline-start:12px}
+.reset-code span[data-filled=true] {border-color:var(--orchid)}
+.reset-code:focus-within span[data-active=true]::after {
+  content:"";height:1.2em;width:2px;background:var(--orchid)
+}
+:root .evora-inner .reset-mail ~ form .auth-formButtonPrimary:disabled {
+  opacity:1;background:hsl(var(--secondary));border:1px solid #b7996666;
+  color:hsl(var(--muted-foreground));box-shadow:none;cursor:not-allowed;
+}
+.reset-mail ~ form .auth-formButtonPrimary {height:48px;transition:box-shadow .2s}
+.reset-mail ~ form .auth-formButtonPrimary:enabled {box-shadow:0 6px 20px #bd8d3929}
+.reset-mail ~ p .reset-back {border:0;padding-top:0;font-size:.875rem}
+.reset-mail ~ .reset-resend {margin-top:8px}
+@media(max-width:549px) {
+  .reset-mail {width:42px;margin-bottom:10px}
+  .reset-mail + .reset-progress {margin-bottom:10px}
+  .reset-address {padding:6px 10px;gap:6px;font-size:.8125rem}
+  .reset-address button {padding-inline-start:6px}
+}

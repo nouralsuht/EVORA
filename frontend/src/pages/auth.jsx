@@ -46,8 +46,8 @@ function AccountForm({ register, reset, email, setEmail }) {
   const [code, setCode] = useState("");
   const [verified, setVerified] = useState(false);
   const [success, setSuccess] = useState(false);
-
-
+  const [seconds, setSeconds] = useState(0);
+  const [resent, setResent] = useState(false);
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -67,6 +67,11 @@ function AccountForm({ register, reset, email, setEmail }) {
         )
       : "";
   });
+  useEffect(() => {
+    if (!seconds) return;
+    const timer = setTimeout(() => setSeconds(seconds - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [seconds]);
   useEffect(() => {
     if (!success) return;
     const timer = setTimeout(() => window.location.replace(basePath + "/dashboard"), 1800);
@@ -102,7 +107,7 @@ function AccountForm({ register, reset, email, setEmail }) {
       event.currentTarget.elements.confirmPassword.focus();
       return;
     }
-
+    setResent(false);
     setBusy(true);
     setError("");
     try {
@@ -110,12 +115,12 @@ function AccountForm({ register, reset, email, setEmail }) {
         await authRequest("code", { email: data.email, purpose });
         if (register) signup.current = { name: data.name, password: data.password };
         setSent(true);
-
+        if (reset) setSeconds(60);
       } else if (reset && !verified) {
         await authRequest("reset-code", { email, code });
         setVerified(true);
         setCode("");
-
+        setSeconds(0);
       } else if (reset) {
         await authRequest("verify", { email, purpose, password: data.password, password_confirmation: confirmPassword });
         setSuccess(true);
@@ -168,6 +173,13 @@ function AccountForm({ register, reset, email, setEmail }) {
     "font-semibold text-[#825b1f] hover:underline dark:text-[#ebc67e]";
   return (
     <div key={step}>
+        {enteringCode && <div className="reset-mail" aria-hidden="true"><MailOpen size={24} strokeWidth={1.5} /></div>}
+        {(reset || enteringCode) && (
+          <div className="reset-progress">
+            <p className="eyebrow">{tr("Step " + step + " of " + totalSteps, "الخطوة " + step.toLocaleString("ar-EG") + " من " + totalSteps.toLocaleString("ar-EG"))}</p>
+            <span aria-hidden="true">{Array.from({length: totalSteps}, (_, i) => <i key={i} data-filled={i < step} />)}</span>
+          </div>
+        )}
         <h1 className="font-display">
           {enteringCode ? <>{tr("Check your ", "راجعي ")}<em>{tr("email", "بريدك الإلكتروني")}</em></> : reset ? title : register
             ? <>{tr("Create ", "أنشئي ")}<em>{tr("account", "حسابك")}</em></>
@@ -253,15 +265,25 @@ function AccountForm({ register, reset, email, setEmail }) {
                   setSent(false);
                   setVisible(false);
                   setConfirmVisible(false);
-
+                  setSeconds(0);
                   setCode("");
                   setError("");
-
+                  setResent(false);
                 }}>
                   <Pencil size={13} aria-hidden="true" />{tr("Change", "تغيير")}
                 </button>
               </div>
-              <input className={field} required autoFocus name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" value={code} onChange={e => setCode(e.target.value)} />
+              <span className="reset-code" dir="ltr">
+                <input autoFocus name="code" autoComplete="one-time-code" inputMode="numeric"
+                  aria-label={tr("Verification code", "رمز التحقق")}
+                  pattern="[0-9]{6}" required value={code} readOnly={busy}
+                  onChange={e => {
+                    setError("");
+                    setResent(false);
+                    setCode(e.target.value.replace(/[٠-٩۰-۹]/g, n => String(n.charCodeAt(0) & 15)).replace(/\D/g, "").slice(0, 6));
+                  }} />
+                {Array.from({ length: 6 }, (_, i) => <span key={i} aria-hidden="true" data-active={i === code.length} data-filled={i < code.length}>{code[i]}</span>)}
+              </span>
             </div>
           )}
           {(!enteringCode && (!reset || verified)) && (
@@ -353,9 +375,29 @@ function AccountForm({ register, reset, email, setEmail }) {
         </form>
         {register && sent && <button className={link} onClick={() => setSent(false)}>{tr("Change email or resend code", "تغيير البريد أو إعادة إرسال الرمز")}</button>}
         {register && !sent && <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{tr("Skin analysis photos are saved in your account. You can delete them from your history.", "تُحفظ صور تحليل البشرة في حسابك، ويمكنك حذفها من سجل التحليلات.")}</p>}
+        {enteringCode && (
+          <div className="reset-resend text-sm">
+            <button type="button" disabled={busy || seconds > 0} className={link + " mt-2 disabled:cursor-default"} onClick={async () => {
+              setBusy(true);
+              setError("");
+              setResent(false);
+              try {
+                await authRequest("code", { email, purpose });
+                setCode("");
+                setSeconds(60);
+                setResent(true);
+              } catch (err) {
+                setError(err.status === 429 ? tr("Wait a minute before trying again.", "انتظري دقيقة قبل المحاولة مجددًا.") : tr("Could not resend the code.", "تعذّر إعادة إرسال الرمز."));
+              } finally {
+                setBusy(false);
+              }
+            }}><Timer size={16} aria-hidden="true" />{seconds ? tr("Resend in " + seconds + "s", "إعادة الإرسال بعد " + seconds + " ثانية") : tr("Resend code", "إعادة إرسال الرمز")}</button>
+            {resent && <p role="status">{tr("Check your inbox for the latest code.", "راجعي بريدك واستخدمي أحدث رمز.")}</p>}
+          </div>
+        )}
         <p className="mt-4 text-center text-sm text-muted-foreground">
           {reset || enteringCode ? (
-            <Link className={link} href="/sign-in">
+            <Link className="reset-back" href="/sign-in">
               <ArrowLeft size={16} className="rtl:rotate-180" aria-hidden="true" />{tr("Back to sign in", "العودة لتسجيل الدخول")}
             </Link>
           ) : register ? (
