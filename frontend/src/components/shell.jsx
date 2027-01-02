@@ -59,7 +59,7 @@ function UserMenu() {
         <button
           type="button"
           data-testid="button-user-menu"
-          className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-[var(--orchid)] to-[var(--rose)] text-xs font-semibold text-white ring-2 ring-[#ebd6aa] dark:ring-border"
+          className="grid h-9 w-9 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-[var(--orchid)] to-[var(--rose)] text-xs font-semibold text-white focus-visible:ring-2 focus-visible:ring-ring"
         >
           {user.avatar ? (
             <img src={user.avatar} alt="" className="h-full w-full object-cover" />
@@ -191,7 +191,7 @@ export function Shell({ children }) {
             <div className={isLanding ? "flex items-center" : "contents"}>
               <ThemeToggle className="border-0 hover:bg-secondary" />
               {isLanding && <span className="h-4 w-px bg-primary/20" />}
-              <LangToggle className={isLanding && "border-0 px-2.5 hover:bg-secondary"} />
+              <LangToggle className="border-0 px-2.5 hover:bg-secondary" />
             </div>
             {isSignedIn ? (
               <>
@@ -227,7 +227,7 @@ export function Shell({ children }) {
             {!isAuthPage && (
               <button
                 type="button"
-                className={cn("grid h-9 w-9 place-items-center rounded-full border border-primary/15 text-primary lg:hidden", isLanding && "size-10 bg-primary text-primary-foreground min-[880px]:hidden")}
+                className={cn("grid h-9 w-9 place-items-center rounded-full border-0 text-primary lg:hidden", isLanding && "size-10 bg-primary text-primary-foreground min-[880px]:hidden")}
                 onClick={() => setOpen((o) => !o)}
                 aria-expanded={open}
                 data-testid="button-mobile-menu"
