@@ -26,8 +26,12 @@ class CustomerAuthTest extends TestCase
         $challenge = session('challenge');
         $challenge['hash'] = Hash::make('654321');
         $this->withSession(['challenge' => $challenge]);
-        $data += ['password' => 'replacement-password', 'code' => '654321'];
-        $this->postJson('/api/auth/verify', array_replace($data, ['email' => 'other@example.test']))->assertUnprocessable();
+        $data += ['password' => 'replacement-password', 'password_confirmation' => 'replacement-password'];
+        $this->postJson('/api/auth/verify', $data + ['code' => '654321'])->assertUnprocessable();
+        $this->postJson('/api/auth/reset-code', ['email' => $email, 'code' => '123456'])->assertUnprocessable();
+        $this->postJson('/api/auth/reset-code', ['email' => 'other@example.test', 'code' => '654321'])->assertUnprocessable();
+        $this->postJson('/api/auth/reset-code', ['email' => $email, 'code' => '654321'])->assertNoContent();
+        $this->postJson('/api/auth/verify', array_replace($data, ['password_confirmation' => 'wrong']))->assertUnprocessable();
         $this->postJson('/api/auth/verify', $data)->assertOk();
         $this->assertTrue(Hash::check($data['password'], $customer->fresh()->password));
         $this->assertSame(0, $customer->tokens()->count());

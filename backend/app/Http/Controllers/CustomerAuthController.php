@@ -53,7 +53,7 @@ class CustomerAuthController extends Controller
     {
         $data = $request->validate(['email' => 'required|email|max:254', 'purpose' => 'required|in:register,reset']);
         $email = Str::lower($data['email']);
-        $request->session()->forget('challenge');
+        $request->session()->forget(['challenge', 'verified_reset']);
         $user = User::where('email', $email)->first();
         if ($data['purpose'] === 'register' && $user) {
             throw ValidationException::withMessages(['email' => 'This email is already registered.']);
@@ -62,12 +62,45 @@ class CustomerAuthController extends Controller
             return response()->noContent();
         }
         $code = (string) random_int(100000, 999999);
-        Mail::raw("Your LUMÉRA verification code is $code. It expires in 10 minutes.", function ($mail) use ($email) {
-            $mail->to($email)->subject('LUMÉRA verification code');
+        $reset = $data['purpose'] === 'reset';
+        $subject = $reset ? 'EVORA password reset' : 'EVORA email verification';
+        $message = $reset
+            ? "Your EVORA password reset code is $code. It expires in 10 minutes. If you did not request this, ignore this email.\n\nرمز إعادة تعيين كلمة مرور EVORA هو $code. تنتهي صلاحيته خلال ١٠ دقائق. إذا لم تطلبي الرمز، تجاهلي هذه الرسالة."
+            : "Your EVORA verification code is $code. It expires in 10 minutes.";
+        Mail::raw($message, function ($mail) use ($email, $subject) {
+            $mail->to($email)->subject($subject);
         });
         $request->session()->put('challenge', [
-            'email' => $email, 'purpose' => $data['purpose'], 'hash' => Hash::make($code),
+            'user_id' => $user?->id, 'email' => $email, 'purpose' => $data['purpose'], 'hash' => Hash::make($code),
             'expires' => now()->addMinutes(10)->timestamp, 'remaining' => 5,
+        ]);
+
+        return response()->noContent();
+    }
+
+    private function consumeCode(Request $request, array $data): array
+    {
+        $challenge = $request->session()->pull('challenge');
+        if (! $challenge || $challenge['expires'] <= time() || $challenge['purpose'] !== $data['purpose']
+            || $challenge['email'] !== Str::lower($data['email']) || ! Hash::check($data['code'], $challenge['hash'])) {
+            if ($challenge && --$challenge['remaining'] > 0) {
+                $request->session()->put('challenge', $challenge);
+            }
+            throw ValidationException::withMessages(['code' => 'Invalid or expired code.']);
+        }
+
+        return $challenge;
+    }
+
+    public function verifyResetCode(Request $request)
+    {
+        $data = $request->validate(['email' => 'required|email|max:254', 'code' => 'required|digits:6']);
+        $challenge = $this->consumeCode($request, $data + ['purpose' => 'reset']);
+        $request->session()->regenerate(true);
+        $request->session()->put('verified_reset', [
+            'email' => $challenge['email'],
+            'user_id' => $challenge['user_id'],
+            'expires' => now()->addMinutes(5)->timestamp,
         ]);
 
         return response()->noContent();
@@ -76,17 +109,19 @@ class CustomerAuthController extends Controller
     public function verify(Request $request)
     {
         $data = $request->validate([
-            'code' => 'required|digits:6', 'password' => 'required|string|min:8|max:72',
+            'code' => 'required_if:purpose,register|digits:6',
+            'password' => 'required|string|min:8|max:72',
+            'password_confirmation' => 'required_if:purpose,reset|same:password',
             'purpose' => 'required|in:register,reset', 'name' => 'required_if:purpose,register|string|max:100',
             'email' => 'required|email',
         ]);
-        $challenge = $request->session()->pull('challenge');
-        if (! $challenge || $challenge['expires'] < time() || $challenge['purpose'] !== $data['purpose']
-            || $challenge['email'] !== Str::lower($data['email']) || ! Hash::check($data['code'], $challenge['hash'])) {
-            if ($challenge && --$challenge['remaining'] > 0) {
-                $request->session()->put('challenge', $challenge);
+        if ($data['purpose'] === 'reset') {
+            $challenge = $request->session()->pull('verified_reset');
+            if (! $challenge || $challenge['expires'] <= time() || $challenge['email'] !== Str::lower($data['email'])) {
+                throw ValidationException::withMessages(['reset' => 'Verify a new code before resetting your password.']);
             }
-            throw ValidationException::withMessages(['code' => 'Invalid or expired code.']);
+        } else {
+            $challenge = $this->consumeCode($request, $data);
         }
         $user = DB::transaction(function () use ($data, $challenge) {
             $email = $challenge['email'];
@@ -97,7 +132,7 @@ class CustomerAuthController extends Controller
                 $user->email = $email;
                 $user->role = 'user';
             } else {
-                $user = User::where('role', 'user')->where('email', $email)->lockForUpdate()->firstOrFail();
+                $user = User::whereKey($challenge['user_id'])->where('role', 'user')->where('email', $email)->lockForUpdate()->firstOrFail();
                 $this->revokeSessions($user);
             }
             $user->password = $data['password'];

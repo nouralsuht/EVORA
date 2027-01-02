@@ -20,7 +20,8 @@ Route::controller(CustomerAuthController::class)->group(function () {
     Route::prefix('api/auth')->group(function () {
         Route::get('/session', 'session');
         Route::post('/login', 'login')->middleware('throttle:6,1');
-        Route::post('/code', 'sendCode')->middleware('throttle:3,1');
+        Route::post('/code', 'sendCode')->middleware('throttle:3,1')->block();
+        Route::post('/reset-code', 'verifyResetCode')->middleware('throttle:10,1')->block();
         Route::post('/verify', 'verify')->middleware('throttle:10,1')->block();
         Route::post('/logout', 'logout')->middleware('auth:sanctum');
         Route::delete('/account', 'destroy')->middleware('auth:sanctum');
