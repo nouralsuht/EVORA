@@ -658,7 +658,7 @@ html[dir='rtl'] .marquee { animation-direction: reverse; }
 .landing-headline { font-size:11.7vw; line-height:.91 }
 .landing-headline em { display:block; margin-inline-start:19vw; font-weight:300 }
 .editorial:dir(rtl) :is(h1,h2) { letter-spacing:normal; line-height:1.24 }
-.editorial:dir(rtl) h1 { font-size:9.7vw }
+.editorial:dir(rtl) h1 { font-size:min(6.6vw, 7rem) }
 .landing-summary { color:hsl(var(--muted-foreground)); max-width:24rem; margin-block:5vw 26px; font-size:17px; line-height:1.65 }
 .landing-actions { display:flex; gap:12px; flex-wrap:wrap }
 .landing-actions a {
@@ -678,7 +678,7 @@ html[dir='rtl'] .marquee { animation-direction: reverse; }
   .intro-copy { padding:66px 5vw 36px }
   .landing-headline { font-size:15vw; line-height:1 }
   .landing-headline em { margin-inline-start:7vw }
-  .editorial:dir(rtl) h1 { font-size:13vw }
+  .editorial:dir(rtl) h1 { font-size:9vw }
   .landing-summary { margin-block:30px 22px; font-size:15px }
   .landing-actions { gap:8px }
   .landing-actions a { padding:0 3.5vw; font-size:13px; gap:6px; min-height:46px }
@@ -732,7 +732,7 @@ div:has(> .landing-nav) { background: #fff }
 }
 
 .evora-inner main header.rise h1 {font-size:clamp(40px,4.5vw,72px);font-weight:300;line-height:1.08}
-.evora-inner main header.rise h1:dir(rtl) {line-height:1.35}
+.evora-inner main header.rise h1:dir(rtl) {font-size:clamp(1.65rem,3.2vw,3rem);line-height:1.45}
 .evora-inner .landing-links a[aria-current] {background:transparent;color:#291c09}
 
 :root:not(.dark):has(.evora-inner) {
@@ -810,3 +810,18 @@ html::-webkit-scrollbar { display: none; }
 
 .field-required {margin-inline-start:.24em; color:#865611; font:700 1rem/1 system-ui; vertical-align:baseline}
 .dark .field-required {color:#f4cd80}
+
+/* Compact Arabic typesetting */
+html[dir="rtl"] body {font-size:.9375rem}
+html[dir="rtl"] .editorial h2 {font-size:clamp(1.65rem,3.6vw,4rem);line-height:1.45}
+html[dir="rtl"] .editorial .beauty-intro p {font-size:clamp(1.35rem,3vw,3.5rem)}
+html[dir="rtl"] .editorial .ritual-copy h3 {font-size:clamp(1.75rem,4.2vw,4rem);line-height:1.4}
+html[dir="rtl"] .editorial .feature-row h3 {font-size:clamp(1.125rem,1.7vw,2rem)}
+html[dir="rtl"] .landing-summary {font-size:.9375rem}
+html[dir="rtl"] .evora-inner main .font-display:not(h1) {
+  --text-2xl:1.125rem;
+  --text-3xl:1.25rem;
+  --text-4xl:1.5rem;
+  line-height:1.5;
+}
+html[dir="rtl"] .account-layout h1 {font-size:clamp(1.75rem,3vw,2.75rem)}
